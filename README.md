@@ -10,7 +10,9 @@ Madera is a physically modeled clave and block instrument. Build a rack of up to
 
 Play **Q** for the center of the grenadilla pair. Alternate **Q** and **E** for center and rim, and compare **R** with **Q** to hear hand damping. Press **T** to choke. Play **Y**, **A** and **H** to audition the other three instruments. Click the name in the header to replace the selected instrument. Select an unused number to extend the rack.
 
-Press **C** for son clave 3-2, then **B** for rumba 3-2. Listen for the third note moving from beat 4 to the offbeat. **X** and **V** reverse the two sides. **N** and **M** add answers on slot 2. These correspond to MIDI 54–59 in X C V B N M order. The five strokes per slot start at MIDI 60, through 124 with the full rack. MIDI channels 1–13 address the matching slot for factory controllers.
+The **Articulation** slider beside the piano sets the gesture for the selected slot. Drag it or step with the arrows. On larger racks, drag the piano sideways, scroll with the wheel or use the bar under the keys. Selecting a slot brings its keys into view.
+
+The six colored keys at the far left play two-bar phrases. Press **C** for son clave 3-2, then **B** for rumba 3-2. Listen for the third note moving from beat 4 to the offbeat. **X** and **V** reverse the two sides. **N** and **M** add answers on slot 2. These correspond to MIDI 54–59 in X C V B N M order. The five strokes per slot start at MIDI 60, through 124 with the full rack. MIDI channels 1–13 address the matching slot for factory controllers.
 
 Try **African Hollow** with Contact open. Increase Air volume and listen for the lower air resonance. Vary Palm / port opening to change how the air couples to the stick. Open Hand Bloom and select it in the gesture selector, raise Grip to 90%, set Opening duration to 45 ms and play R. Grip can take over midway through the release. A held strike can decay completely before the hand opens.
 

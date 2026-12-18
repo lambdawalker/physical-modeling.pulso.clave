@@ -1,4 +1,4 @@
-Madera 1.0.0   /   Claves and blocks
+Madera 1.0.1   /   Claves and blocks
 
 FIRST MINUTE
 
@@ -30,6 +30,9 @@ Choose a numbered slot or use + and - in the header. An unused slot or
 a + on the keyboard expands the rack. The letter keys follow four slots at
 a time. MIDI keeps the same physical address for every slot through 13.
 Slot n starts at 60 + 5 times (n minus 1). The last choke is note 124.
+On larger racks, drag the piano horizontally, use the scroll wheel or drag
+the bar below the keys. A tap plays on release when scrolling is available.
+The six colored keys at the far left trigger the phrases below.
 
   Key    MIDI    Two-bar phrase
    X      54     Son 2-3
@@ -52,8 +55,8 @@ Notes use the keyboard map. CC20 moves the strike outward. CC21 sets
 mallet angle. CC1 is grip. The sustain pedal acts as a damper. Channel
 pressure damps the whole rack and poly pressure damps a single instrument.
 
-Open a header page and cycle the selector at the upper right to arm a
-gesture. The previous gesture remains active when you change pages.
+Select a slot and drag the Articulation slider beside the piano or use its
+arrows. Hand Bloom, Edge and Contact show the same setting at top right.
 Right-click the selector to step back. Choke works with every gesture.
 
   CC26       Gesture
