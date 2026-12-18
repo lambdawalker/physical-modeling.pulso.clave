@@ -286,6 +286,7 @@ struct Workshop {
         p.depth=size.depth/(2*scale);
         p.paint=!v[23]&&model.paint?model.paint:materials[materialOf(v)].color;
         p.metal=materialOf(v);p.diameter=v[20]/20;p.stick=int(v[18]);p.thickness=size.wall;
+        madera::setAppearance(p);
         int mode=int(a[gestureId(b)]);
         p.lip=mode==OriginalHit||mode==HandBloom?0.f:.01f*a[gestureId(b,edgeDepth)];
         if(mode==AutomaticEdge)p.lip*=std::clamp(1.3f-1.7f*p.position,0.f,1.f);

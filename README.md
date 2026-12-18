@@ -86,7 +86,7 @@ For a clean source build, clone recursively or run `git submodule update --init 
 
 After setup, run `scripts/test.sh` to check notes, controllers, release envelopes, timbres, effects, kit playback, rendering and the reference frequency bands. Run `make -C Source render-test` in a graphical session for the bgfx paths. To regenerate the listening files, run `scripts/demo.sh` after building with Python packages numpy, mido and pedalboard available. The script accepts PYTHON and CXX environment variables.
 
-Madera adapts Foundry's MIT-licensed rack, editor, performance and packaging code. The new synthesis model and visual geometry live in [Bodies.hpp](Source/Bodies.hpp), [Timbre.hpp](Source/Timbre.hpp), [Engine.hpp](Source/Engine.hpp) and [Scene.hpp](Source/Scene.hpp).
+Madera adapts Foundry's MIT-licensed rack, editor, performance and packaging code. The new synthesis model and visual geometry live in [Bodies.hpp](Source/Bodies.hpp), [Timbre.hpp](Source/Timbre.hpp), [Engine.hpp](Source/Engine.hpp) and [the Pulso blocks model](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/blocks.hpp).
 
 ## Verification for 1.0.0
 
@@ -103,3 +103,7 @@ The Linux stereo plug-in was tested with Pedalboard. After generating the demos,
 | Other targets | The [GitHub Actions build](https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave/actions/runs/50245470964) installed both VST3s into custom folders, loaded their factories and ran the standalone audio smoke test on Windows and macOS. Windows uninstall also passed. |
 
 The virtual test environment used dummy standalone audio. Physical MIDI hardware and live audio latency were not tested. DPF printed activation and teardown warnings during Pedalboard's plug-in resets. The audio comparisons completed.
+
+## Shared Pulso dependencies
+
+After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.
