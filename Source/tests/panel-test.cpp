@@ -1,0 +1,140 @@
+#include "voice.inc"
+#include <array>
+#include <cassert>
+#include <cstring>
+#include "Storage.hpp"
+#include "mesh.inc"
+// No native drag or display is needed to exercise the shared input mapping.
+struct MidiDrag { void start(const char*){} };
+#include "Panel.hpp"
+
+
+static void checkPiano(){
+    Workshop w;
+    auto write=[&](int i,float v){w.a[i]=v;};
+    for(int count=1;count<=maxSlots;count++)for(int height:{ui::keys.h,98,80}){
+        w.a[slotsId]=count;
+        w.keyHeight=height;
+        Workshop::Piano layout(count,height);
+        for(int j=0;j<layout.count;j++){
+            auto k=layout.keys[j];
+            int y=k.rect.y+k.rect.h-9;
+            int n=layout.action(j);
+            assert(w.pianoAt(k.rect.cx(),y)==n);
+            if(n<count*5||n>=phraseBase)assert(midiAction(w.a,noteForAction(w.a,n))==n);
+        }
+        for(int i=0;i<6;i++){
+            auto r=ui::pad(i);
+            assert(w.pianoAt(r.cx(),r.cy())==phraseBase+i);
+        }
+        assert(w.pianoAt(ui::keys.x,ui::keys.y+height)==-1);
+        if(count<maxSlots){
+            auto r=layout.keys[6+count*5].rect;
+            assert(w.pressPiano(r.cx(),r.y+r.h-8,write)==count*5);
+            assert(slots(w.a)==count+1);
+        }
+    }
+}
+
+static void checkButtons(){
+    Workshop w;
+    auto click=[&](ui::Rect r){
+        return w.click(r.cx(),r.cy(),true,[&](int i,float v){w.a[i]=v;});
+    };
+    assert(click(ui::slot(12))&&w.bell==12&&slots(w.a)==13);
+    assert(click(ui::minusBell)&&w.bell==11&&slots(w.a)==12);
+    assert(click(ui::plusBell)&&w.bell==12&&slots(w.a)==13);
+    assert(click(ui::focus)&&!w.rack);
+    assert(click(ui::mode)&&w.view==2);
+    assert(w.flatPad(ui::flatPad(0).cx(),ui::stage.cy(),true)==3);
+    assert(w.flatPad(ui::flatPad(1).cx(),ui::stage.cy(),false)==2);
+    for(int j=0;j<7;j++){
+        int field=variations[j];
+        w.values()[field]=12.5f+j;
+        assert(click(ui::variationSwitch(j))&&w.values()[field]==0);
+        assert(click(ui::slot(0)));
+        w.values()[field]=0;
+        assert(click(ui::variationSwitch(j))&&w.values()[field]==35);
+        assert(click(ui::slot(12)));
+        assert(click(ui::variationSwitch(j))&&w.values()[field]==12.5f+j);
+    }
+    assert(w.at(810,125)==-1&&w.at(810,254)==-1);
+    for(int j=0;j<7;j++)assert(click(ui::tab(j))&&w.page==j);
+    assert(click(ui::tab(7))&&w.page==7);
+    for(int j=0;j<7;j++)assert(click(ui::tab(j))&&w.page==j+7);
+    assert(click(ui::systemRow(3))&&w.keyHeight==98);
+    assert(click(ui::systemRow(6))&&w.compact);
+    assert(click(ui::restore)&&!w.compact);
+    assert(click(ui::tab(5))&&w.page==12);
+    assert(click(ui::gridCell(15,0))&&w.cell==12*16+15&&w.a[grid(w.cell)]);
+    assert(click(ui::gridCell(15,0))&&!w.a[grid(w.cell)]);
+    assert(click(ui::tab(7))&&w.page==0);
+    w.learn=-2;
+    assert(click(ui::variationSwitch(2))&&w.learn==w.base()+variations[2]);
+}
+
+int main(){
+    checkPiano();
+    checkButtons();
+    Workshop w;
+    w.a[slotsId]=maxSlots;
+    w.bell=2;
+    auto click=[&](int x,int y){return w.click(x,y,true,[&](int i,float v){
+        assert(i==baseFor(2)+6);w.a[i]=v;
+    });};
+    assert(!std::strcmp(bells[bellOrder.front()].name,"African Hollow"));
+    assert(!std::strcmp(bells[bellOrder.back()].name,"Temple Treble"));
+    assert(bellNameLess("Block 8","Block 10"));
+    assert(stepProfile(0,1)==7); // LP261 -> LP597
+    for(int i=0;i<bellCount;i++){
+        int id=bellOrder[i];
+        if(i)assert(bellNameLess(bells[bellOrder[i-1]].name,bells[id].name));
+        assert(stepProfile(id,1)==bellOrder[(i+1)%bellCount]);
+        assert(stepProfile(id,-1)==bellOrder[(i+bellCount-1)%bellCount]);
+        assert(click(235,27)&&w.picking);
+        auto tile=w.choice(i);
+        assert(click(tile.cx(),tile.cy()));
+        assert(!w.picking&&w.values()[6]==id);
+    }
+    assert(click(235,27)&&click(5,100)&&!w.picking&&w.values()[6]==bellOrder.back());
+    assert(click(ui::profile.x+6,27)&&w.values()[6]==bellOrder[bellCount-2]);
+    assert(click(ui::profile.x+ui::profile.w-6,27)&&w.values()[6]==bellOrder.back());
+    assert(click(ui::profile.x+ui::profile.w-6,27)&&w.values()[6]==bellOrder.front());
+    auto write=[&](int id,float value){w.a[id]=value;};
+    for(int j=0;j<3;j++){
+        auto tab=ui::gestureTab(j);
+        assert(w.click(tab.cx(),tab.cy(),true,write)&&w.page==14+j);
+        assert(w.click(ui::gestureSelect.cx(),ui::gestureSelect.cy(),true,write));
+        assert(w.a[gestureId(2)]==j+1);
+    }
+    w.learn=-2;
+    assert(w.click(794,ui::row(5).cy(),true,write));
+    w.receive(72*128+127,write);
+    assert(w.a[gestureId(2,pairSensitivity)]==100);
+    assert(learnTarget(int(w.a[mapStart]))==gestureId(2,pairSensitivity));
+    auto endpoints=[&](int id,int left,int right,int y){
+        assert(w.at(left,y)==id&&w.at(right,y)==id);
+        auto c=spec(id);
+        assert(std::abs(w.slider(id,left)-c.low)<.0001);
+        assert(std::abs(w.slider(id,right)-c.high)<.0001);
+    };
+    for(w.bell=0;w.bell<maxSlots;w.bell++){
+        for(w.page=0;w.page<17;w.page++){
+            if(w.page==6||w.page==12||w.page==13)continue;
+            for(int j=0;j<7;j++){
+                if(!w.page){
+                    endpoints(w.base()+rows[j],ui::valueTrack.left,ui::valueTrack.right,ui::playY[j]);
+                    endpoints(w.base()+variations[j],ui::variationTrack.left,ui::variationTrack.right,ui::playY[j]);
+                    continue;
+                }
+                int i=w.id(j);
+                assert(!meter(i));
+                if(discrete(i))continue;
+                for(int p=0;p<(w.page==1?bellCount:1);p++){
+                    w.values()[6]=p;
+                    endpoints(i,ui::wideTrack.left,ui::wideTrack.right,ui::row(j).cy());
+                }
+            }
+        }
+    }
+}

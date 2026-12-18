@@ -1,0 +1,373 @@
+// SPDX-License-Identifier: MIT
+#include "DistrhoUI.hpp"
+#include <vector>
+#ifdef MADERA_PORTABLE_UI
+#include <array>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include "standalone/mesh.inc"
+#include "standalone/font.inc"
+#define STB_TRUETYPE_IMPLEMENTATION
+#define STBTT_STATIC
+#include "vendor/bgfx/3rdparty/stb/stb_truetype.h"
+#else
+#include "Scene.hpp"
+#endif
+#include <chrono>
+#include "Storage.hpp"
+#include "Drag.hpp"
+#include <cstdio>
+
+START_NAMESPACE_DISTRHO
+namespace {
+#include "Controls.hpp"
+#include "Panel.hpp"
+using namespace madera;
+using Clock=std::chrono::steady_clock;
+#ifdef MADERA_PORTABLE_UI
+#include "SoftwareCanvas.hpp"
+#else
+Renderer renderer;
+struct CairoPainter final : ui::Painter {
+    cairo_t* c;
+    explicit CairoPainter(cairo_t* context):c(context){}
+    void color(unsigned rgb){
+        cairo_set_source_rgb(c,(rgb>>16)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.);
+    }
+    void fill(ui::Rect r,unsigned rgb,int radius=0) override {
+        if(r.w<=0||r.h<=0)return;
+        color(rgb);
+        if(radius<=0)cairo_rectangle(c,r.x,r.y,r.w,r.h);
+        else{
+            double rad=std::min(double(radius),.5*std::min(r.w,r.h));
+            constexpr double halfPi=1.5707963267948966;
+            cairo_new_sub_path(c);
+            cairo_arc(c,r.x+r.w-rad,r.y+rad,rad,-halfPi,0);
+            cairo_arc(c,r.x+r.w-rad,r.y+r.h-rad,rad,0,halfPi);
+            cairo_arc(c,r.x+rad,r.y+r.h-rad,rad,halfPi,2*halfPi);
+            cairo_arc(c,r.x+rad,r.y+rad,rad,2*halfPi,3*halfPi);
+            cairo_close_path(c);
+        }
+        cairo_fill(c);
+    }
+    void line(int x,int y,int x2,int y2,unsigned rgb,double weight) override {
+        color(rgb);cairo_set_line_width(c,weight);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
+        cairo_move_to(c,x,y);cairo_line_to(c,x2,y2);cairo_stroke(c);
+    }
+    void font(ui::Type type){
+        cairo_select_font_face(c,type==ui::mono?"DejaVu Sans Mono":"DejaVu Sans",CAIRO_FONT_SLANT_NORMAL,
+                               type==ui::regular?CAIRO_FONT_WEIGHT_NORMAL:CAIRO_FONT_WEIGHT_BOLD);
+        cairo_set_font_size(c,ui::sizes[type]);
+    }
+    int measure(const char* s,ui::Type type) override {
+        font(type);
+        cairo_text_extents_t extents{};
+        cairo_text_extents(c,s,&extents);
+        return int(std::lround(extents.x_advance));
+    }
+    void text(int x,int y,const char* s,unsigned rgb,ui::Type type=ui::regular) override {
+        font(type);color(rgb);cairo_move_to(c,x,y);cairo_show_text(c,s);
+    }
+    void backdrop(){
+        auto r=ui::stage;
+        double x=r.x+r.w*.49,y=r.y+r.h*.41;
+        auto grad=cairo_pattern_create_radial(x,y,0,x,y,r.w*.6);
+        cairo_pattern_add_color_stop_rgb(grad,0,17/255.,35/255.,42/255.);
+        cairo_pattern_add_color_stop_rgb(grad,1,8/255.,13/255.,16/255.);
+        cairo_set_source(c,grad);cairo_rectangle(c,r.x,r.y,r.w,r.h);
+        cairo_fill(c);cairo_pattern_destroy(grad);
+    }
+};
+#endif
+class Editor final : public UI {
+    Canvas view() const {return {int(getWidth()),int(getHeight())};}
+    Workshop wk;
+    float* values=wk.values();
+    Pose pose;
+#ifdef MADERA_PORTABLE_UI
+    SoftwareCanvas display;
+#else
+    std::vector<uint32_t> pixels;
+    Renderer::Surface viewport;
+#endif
+    Clock::time_point start{},lastFrame{};
+    int active=-1,slider=-1,downX=0,downY=0;
+    bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
+    float strength=0;
+    void parameterChanged(uint32_t i,float v) override {
+        if(i>=total)return;
+        if(discrete(i))v=clean(i,v);
+        if(wk.a[i]==v)return;
+        wk.a[i]=v;
+        if(i==slotsId){wk.clampSelection();values=wk.values();active=-1;preview();dirty=true;}
+        if(slotOf(i)<0){
+            if((i>=extension&&i<=layoutId)||i>=extraParts)dirty=true;
+            if(i>=gestureStart||i<cpuMeter||i==slotsId||(i>=extraParts&&i<extraGrid)||wk.page>=12||wk.compact)repaint();
+            return;
+        }
+        if(fieldOf(i)==5&&v)wk.strike(slotOf(i),unsigned(v));
+        if(slotOf(i)!=wk.bell){
+            if(threeD&&wk.rack&&(fieldOf(i)!=39||wk.view==2))dirty=true;
+            return;
+        }
+        i=fieldOf(i);
+        if(i==39){if(wk.view==2&&threeD){dirty=true;repaint();}return;}
+        if(i==16){pose.response(unsigned(v));return;}
+        if(i==17){pose.ring(unsigned(v));return;}
+        if(i==6){
+            dirty=true;repaint();
+        }else if(i==5){
+            int code=int(std::lround(v));
+            if(code && ((code>>7)&7)<5){
+                animate((code>>7)&7,code&127);
+                if(values[16])pose.response(unsigned(values[16]));
+                if(values[17])pose.ring(unsigned(values[17]));
+                pose.contact(code);
+            }
+        } else if(i<39){
+            values[i]=v;preview();repaint();
+        }
+    }
+    void preview(){
+        if(active>=0)return;
+        pose.position=values[3]*.01f;pose.angle=values[9]*.017453293f;
+        pose.hardness=values[2]*.01f;pose.grip=values[8]*.01f;
+        pose.hz=values[0];pose.decay=values[1];pose.level=0;
+        dirty=true;
+    }
+    void animate(int index,int velocity){
+        active=index; strength=velocity/127.f;
+        pose.body=index==1||index==2;
+        pose.position=values[3]/100;pose.angle=values[9]*.017453293f;
+        swing(pose,0,strength,index==1||index==3,index==4);
+        start=Clock::now();dirty=true;repaint();
+    }
+    void play(int index){
+        int velocity=index==1?82:112;
+        wk.announce(wk.bell*5+index);
+        sendNote(0,noteForAction(wk.a,5*wk.bell+index),velocity);
+        sendNote(0,noteForAction(wk.a,5*wk.bell+index),0);
+        animate(index,velocity);
+    }
+    void playKey(int note){
+        if(note>=phraseBase){
+            int midi=noteForAction(wk.a,note);sendNote(0,midi,115);sendNote(0,midi,0);return;
+        }
+        wk.bell=note/5;wk.clampSelection();values=wk.values();
+        active=-1;preview();play(note%5);
+    }
+    bool held[71]{};
+    bool onKeyboard(const KeyboardEvent& e) override {
+        int note=wk.letter(e.key);
+        if(note<0)return false;
+        if(e.press&&(e.mod&(kModifierControl|kModifierAlt|kModifierSuper)))return false;
+        if(e.press&&!held[note])playKey(note);
+        held[note]=e.press;
+        return true;
+    }
+    int lastCC=0;
+    void uiIdle() override {
+        wk.dragFile.poll();
+        if(lastCC!=int(wk.a[ccMeter])){
+            lastCC=int(wk.a[ccMeter]);wk.receive(lastCC,[&](int i,float v){
+                wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);dirty=true;
+            });
+        }
+        wk.shape(pose,wk.bell);
+        auto now=Clock::now();
+        if(now-lastFrame<std::chrono::milliseconds(17))return;
+        if(active>=0){
+            float t=std::chrono::duration<float>(now-start).count();
+
+            if((!threeD||active==4)&&t<.14f)return;
+            swing(pose,t,strength,active==1||active==3,active==4);
+            if(!threeD||active==4||(t>(wk.view==3?1.3f:.40f)&&(!pose.vibrate||(pose.wavePower<.004f&&pose.ringEnergy<.01f)))){active=-1;preview();}
+            dirty=true;
+        }
+        if(threeD&&wk.moving())dirty=true;
+        if(dirty||wk.fading)repaint();
+    }
+    void change(double x){
+        float v=wk.slider(slider,x);
+        wk.a[slider]=v;preview();setParameterValue(slider,v);repaint();
+    }
+    // Pick the nearest projected triangle.
+    int pick(int x,int y){
+        Mesh mesh;mesh.build(pose);
+        float best=1;int hit=-1;
+        for(unsigned i=0;i<mesh.triangles.size();i+=3){
+            auto a=mesh.triangles[i],b=mesh.triangles[i+1],c=mesh.triangles[i+2];
+            float dx=x-ui::stage.cx()-a.x,dy=ui::stage.cy()-y-a.y;
+            float det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+            if(fabsf(det)<.001f)continue;
+            float u=(dx*(c.y-a.y)-dy*(c.x-a.x))/det;
+            float v=(dy*(b.x-a.x)-dx*(b.y-a.y))/det;
+            float depth=a.z+u*(b.z-a.z)+v*(c.z-a.z);
+            if(u<0||v<0||u+v>1||depth>=best)continue;
+            best=depth;
+            hit=mesh.articulation(i);
+        }
+        return hit;
+    }
+    bool onMouse(const MouseEvent& e) override {
+        int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(!e.press){
+            if(wk.micDrag>=0){
+                for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
+                wk.micDrag=-1;return true;
+            }
+            if(slider>=0){editParameter(slider,false);slider=-1;}
+            if(dragging&&!rotated&&ui::stage.contains(x,y)){
+                int hit=pick(x,y);
+                if(hit>=0&&hit<phraseBase){
+                    if(wk.rack){
+                        wk.bell=hit/5;wk.clampSelection();hit%=5;values=wk.values();active=-1;preview();
+                    }
+                    play(e.button==3?(hit==0?3:1):hit);
+                }
+            }
+            dragging=false;return true;
+        }
+        auto write=[&](int i,float v){
+            if(wk.a[i]==v)return;
+            wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
+        };
+        if(wk.click(x,y,threeD,write,e.button==3)){
+            values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
+            preview();repaint();return true;
+        }
+        if(int note=wk.pressPiano(x,y,write);note>=0){playKey(note);return true;}
+        if(int target=wk.at(x,y);target>=0){
+            slider=target;editParameter(slider,true);change(x);return true;
+        }
+        if(ui::vibration.contains(x,y)){
+            pose.vibrate=!pose.vibrate;
+            pose.vibration=0;dirty=true;repaint();return true;
+        }
+        if(ui::model.contains(x,y)){
+            threeD=!threeD;
+#ifndef MADERA_PORTABLE_UI
+            if(threeD)renderer.open();else renderer.close(&viewport);
+#endif
+            dragging=false;active=-1;pose.hit=pose.vibration=pose.wavePower=pose.flash=0;
+            preview();dirty=true;repaint();return true;
+        }
+        if(!threeD){
+            int pad=wk.flatPad(x,y,e.button==3);
+            if(pad>=0)play(pad);
+            return pad>=0;
+        }
+        if(ui::resetView.contains(x,y)){
+            pose.resetView();dirty=true;repaint();return true;
+        }
+        if(ui::stage.contains(x,y)){
+            int item=pick(x,y);
+            if(item>=100){
+                wk.bell=wk.micDrag=item-100;values=wk.values();wk.page=9;
+                for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,true);
+                downX=x;downY=y;preview();repaint();return true;
+            }
+            downX=x;downY=y;rotated=false;dragging=true;return true;
+        }
+        return false;
+    }
+    bool onMotion(const MotionEvent& e) override {
+        int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.micDrag>=0){
+            for(int j:{32,33}){
+                int i=baseFor(wk.micDrag)+j;wk.a[i]=clean(i,wk.a[i]+(j==32?y-downY:x-downX)*.55f);
+                setParameterValue(i,wk.a[i]);
+            }
+            downX=x;downY=y;dirty=true;repaint();return true;
+        }
+        if(wk.hover(x,y))repaint();
+        if(slider>=0){change(x);return true;}
+        if(!dragging)return false;
+        if(!rotated&&abs(x-downX)+abs(y-downY)<4)return true;
+        rotated=true;
+        pose.yaw+=(x-downX)*.012f;
+        pose.pitch=std::clamp(pose.pitch+(y-downY)*.01f,-1.45f,1.45f);
+        downX=x;downY=y;dirty=true;return true;
+    }
+    bool onScroll(const ScrollEvent& e) override {
+        if(!threeD||wk.picking||!ui::stage.contains(view().localX(e.pos.getX()),view().localY(e.pos.getY())))return false;
+        pose.zoom=std::clamp(pose.zoom+float(e.delta.getY())*.07f,.55f,1.65f);
+        dirty=true;return true;
+    }
+#ifdef MADERA_PORTABLE_UI
+    void onDisplay() override {
+        auto canvas=view();
+        if(canvas.w<2||canvas.h<2)return;
+        display.paint(canvas,wk,pose,active,threeD);
+        auto& screen=display.screen;
+        glClearColor(17.f/255,19.f/255,21.f/255,1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDisable(GL_BLEND);
+        glMatrixMode(GL_PROJECTION);glLoadIdentity();
+        glMatrixMode(GL_MODELVIEW);glLoadIdentity();
+        glRasterPos2f(-1.f+2.f*canvas.x()/canvas.w,1.f-2.f*canvas.y()/canvas.h);
+        glPixelZoom(1,-1);
+        glDrawPixels(screen.w,screen.h,0x80E1 /* BGRA */,GL_UNSIGNED_BYTE,screen.data.data());
+        glPixelZoom(1,1);
+        dirty=false;lastFrame=Clock::now();
+    }
+#else
+    void onCairoDisplay(const CairoGraphicsContext& context) override {
+        auto c=context.handle;
+        auto canvas=view();
+        if(canvas.w<2||canvas.h<2)return;
+        cairo_save(c);
+        CairoPainter g(c);
+        g.color(ui::background);cairo_paint(c);
+        cairo_translate(c,canvas.x(),canvas.y());
+        cairo_scale(c,canvas.scale(),canvas.scale());
+        wk.background(g,active,threeD);
+        if(threeD&&!wk.picking){
+            g.backdrop();
+            double sx=1,sy=1;
+            cairo_surface_get_device_scale(cairo_get_target(c),&sx,&sy);
+            double dx=W,dy=H;
+            cairo_user_to_device_distance(c,&dx,&dy);
+            int width=std::max(1,int(std::lround(dx*sx)));
+            int height=std::max(1,int(std::lround(dy*sy)));
+            if(dirty||viewport.w!=width||viewport.h!=height){
+                wk.scene(pose);
+                pixels.resize(size_t(width)*height);
+                available=renderer.draw(pose,pixels.data(),width,height,&viewport);
+            }
+            if(available){
+                auto image=cairo_image_surface_create_for_data(reinterpret_cast<unsigned char*>(pixels.data()),
+                            CAIRO_FORMAT_ARGB32,width,height,width*4);
+                cairo_surface_set_device_scale(image,double(width)/W,double(height)/H);
+                cairo_set_source_surface(c,image,ui::stage.x,ui::stage.y);cairo_paint(c);cairo_surface_destroy(image);
+            }else g.center(ui::stage,"3D unavailable  /  Use the piano below",ui::paper);
+        }
+        wk.draw(g,pose,active>=0&&active!=4,threeD);
+        float alpha=wk.opacity();
+        if(alpha>0){
+            auto r=ui::caption;
+            cairo_save(c);cairo_rectangle(c,r.x,r.y,r.w,r.h);cairo_clip(c);cairo_push_group(c);
+            wk.caption(g);
+            cairo_pop_group_to_source(c);cairo_paint_with_alpha(c,alpha);cairo_restore(c);
+        }
+        dirty=false;lastFrame=Clock::now();
+        cairo_restore(c);
+    }
+#endif
+public:
+    Editor():UI(Canvas::width,Canvas::height){
+        static_assert(Canvas::width==DISTRHO_UI_DEFAULT_WIDTH&&Canvas::height==DISTRHO_UI_DEFAULT_HEIGHT);
+        setGeometryConstraints(Canvas::width*3/4,Canvas::height*3/4,true,false,false);
+        preview();
+#ifndef MADERA_PORTABLE_UI
+        renderer.open();
+#endif
+    }
+#ifndef MADERA_PORTABLE_UI
+    ~Editor() override {if(threeD)renderer.close(&viewport);}
+#endif
+};
+}
+UI* createUI(){return new Editor;}
+END_NAMESPACE_DISTRHO

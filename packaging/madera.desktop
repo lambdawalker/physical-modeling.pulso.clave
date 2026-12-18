@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Madera
+Comment=Play a physically modeled claves rack
+Exec=/usr/bin/madera
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;Music;

@@ -1,0 +1,75 @@
+# Madera
+
+Madera is a physically modeled clave and block instrument. Build a rack of up to 13 voices from 24 profiles. Strike pairs of sticks, play across a block, change hand pressure while the note rings, or trigger a two-bar phrase.
+
+[Play the four-bar demo](Demos/Son-Rumba.wav) · [Get its MIDI notes](Demos/Son-Rumba.mid) · [Compare all 24 voices](Demos/Profiles.wav) · [Player guide](Source/standalone/PLAY.txt)
+
+![Madera with a grenadilla pair, wood block, polymer block and hollow clave](Screenshots/Rack.png)
+
+## First take
+
+Play **Q** for the center of the grenadilla pair. Alternate **Q** and **E** for center and rim, and compare **R** with **Q** to hear hand damping. Press **T** to choke. Play **Y**, **A** and **H** to audition the other three instruments. Click the name in the header to replace the selected instrument. Select an unused number to extend the rack.
+
+Press **C** for son clave 3-2, then **B** for rumba 3-2. Listen for the third note moving from beat 4 to the offbeat. **X** and **V** reverse the two sides. **N** and **M** add answers on slot 2. These correspond to MIDI 54–59 in X C V B N M order. The five strokes per slot start at MIDI 60, through 124 with the full rack. MIDI channels 1–13 address the matching slot for factory controllers.
+
+Try **African Hollow** with Contact open. Increase Air volume and listen for the lower air resonance. Vary Palm / port opening to change how the air couples to the stick. Open Hand Bloom and select it in the gesture selector, raise Grip to 90%, set Opening duration to 45 ms and play R. Grip can take over midway through the release. A held strike can decay completely before the hand opens.
+
+## Listening guide
+
+Each second of [Profiles.wav](Demos/Profiles.wav) starts with an open center stroke and an open rim stroke follows half a second later. Velocity is 110. Variation is off and one shared gain preserves level differences. The menu sorts names alphabetically while the comparison uses stable profile IDs.
+
+| Second | Instrument | Second | Instrument | Second | Instrument |
+| --- | --- | --- | --- | --- | --- |
+| 0 | LP261 Grenadilla | 8 | Maple Pocket | 16 | Temple Piccolo |
+| 1 | LPA211 Large | 9 | Bamboo Tube | 17 | Studio Amber |
+| 2 | Pearl Medium | 10 | Concert Small | 18 | Studio Spark |
+| 3 | African Hollow | 11 | Concert Medium | 19 | Log Drum Low |
+| 4 | LP211R Standard | 12 | Temple Bass | 20 | Log Drum High |
+| 5 | Pearl High | 13 | Temple Tenor | 21 | Jam Piccolo |
+| 6 | Pearl Low | 14 | Temple Alto | 22 | Jam Bass |
+| 7 | LP597 King | 15 | Temple Treble | 23 | Songo Pair |
+
+The [performance](Demos/Son-Rumba.wav) came from the stereo Linux VST3. The first two bars use son and a wood block. At four seconds the rumba pattern brings in polymer and hollow voices. Import [the MIDI clip](Demos/Son-Rumba.mid) at 120 BPM with the factory layout to edit each note individually.
+
+![Profile picker grouped by name with body type shown at right](Screenshots/Profiles.png)
+
+## Sound design and evidence
+
+Each voice holds 16 damped resonators. The design combines the response of a struck body, a separate striker and air in a cupped hand, bore or chamber. For the rods, a [free beam model](https://euphonics.org/2-2-beam-vibration-and-free-free-modes/) supplies signed displacement at the contact and support points. The block, bowl and slit models use different partial spacing and spatial responses. Stiffness, dimensions, stock, striking mass, grip and wear affect the modal and contact calculations. Hand opening changes damping on existing state. Double contact uses two short impulses with different signed modal weights. Body rotation, movement and impact waves are visual aids. The instrument runs with its editor closed.
+
+All models are approximations. The branded profiles use descriptive references and estimated tuning, damping and geometry. No isolated recordings of those specific products were available for fitting. The product names identify inspirations and imply no endorsement.
+
+- [LP261](https://www.lpmusic.com/products/lp261-wood-clave/) specifies two equal 8 by 1.25 inch sticks. The [retailer](https://www.qandf.com/products/products/view/22161/s/LP261/Grenadilla-Wood-Claves) names grenadilla. LP specifies exotic hardwood. Madera uses the retailer's species as a modeling choice.
+- [LP Aspire LPA211](https://www.lpmusic.com/products/lpa211-aspire-large-wood-block-w-striker/) informs the low hardwood block and separate wood beater. [LP597](https://www.lpmusic.com/products/lp597-king-klave/) informs the brighter composite pair. [LP211R](https://www.lpmusic.com/products/lp211r-exotic-wood-standard-clave/) and [African claves](https://www.lpmusic.com/products/lp212r-exotic-wood-african-clave/) inspired the other stick designs.
+- The [Pearl blocks](https://drummersworld.com/store/products/pearl-clave-blocks/) share external dimensions. The three models retain one outline and use different body and air modes, with orange low, yellow medium and green high.
+- The public-domain [VSCO collection](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) provided comparison recordings. Across 12 clave takes, the first group showed modes near 1,852, 2,002 and 2,058 Hz. The other group showed energy near 2,338 Hz and 5.5–5.7 kHz. These informed Studio Amber and Studio Spark. Eight slit-drum takes informed the log voices, with low peaks near 280 and 319 Hz. The recordings include room sound. The instrument stores synthesis coefficients and an example eight-mode fit. No source recordings are distributed.
+
+## Install and build
+
+Choose the stereo VST3 for a mixed output or **Madera Multi** for 13 instrument returns plus a room pair. They have independent IDs from Foundry. Kits, calibrations and MIDI exports live under `~/.madera`. The local 1.0.0 builds are in `Downloads/1.0.0/`.
+
+- **Linux x64** — Run `./Madera` in the project folder or extract the standalone archive and run the executable with the adjacent SDL2 library. For a user VST3 install, copy both bundles from the Linux VST3 ZIP to `~/.vst3` and rescan. The Debian/Ubuntu installer offers a plug-in directory prompt. The Linux VST3 editor uses Cairo and bgfx and requires SSE4.2.
+- **Windows x64** — Run the Setup executable, choose a scanned VST3 folder, then rescan. The separate portable ZIP contains the standalone and its DLL. Setup is unsigned.
+- **macOS 11+** — The universal standalone ZIP includes the Intel and Apple silicon executables. The application is ad hoc signed and unnotarized. The VST3 bundles and disk image require the macOS build job.
+
+For a clean source build, clone recursively or run `git submodule update --init --recursive`. The pinned dependency revisions live in the Git submodules. Follow the tool setup in [the build workflow](.github/workflows/release.yml). On Linux run `Source/standalone/setup.sh` with a fresh DEPS directory, then `scripts/build.sh` and `packaging/linux-windows.sh`. Use the same DEPS directory throughout. The macOS job consumes the universal ZIP and generated editor includes and runs `packaging/macos.sh` with Xcode.
+
+After setup, run `scripts/test.sh` to check notes, controllers, release envelopes, timbres, effects, kit playback, rendering and the reference frequency bands. Run `make -C Source render-test` in a graphical session for the bgfx paths. To regenerate the listening files, run `scripts/demo.sh` after building with Python packages numpy, mido and pedalboard available. The script accepts PYTHON and CXX environment variables.
+
+Madera adapts Foundry's MIT-licensed rack, editor, performance and packaging code. The new synthesis model and visual geometry live in [Bodies.hpp](Source/Bodies.hpp), [Timbre.hpp](Source/Timbre.hpp), [Engine.hpp](Source/Engine.hpp) and [Scene.hpp](Source/Scene.hpp).
+
+## Local verification for 1.0.0
+
+The Linux stereo plug-in was tested with Pedalboard. After generating the demos, run `python3 Source/tools/verify-vst3.py` with an optional bundle path to repeat the comparison. The check uses the host's raw parameter interface. Both workstations and hosts can treat simultaneous MIDI CCs differently. Madera orders each block by sample and applies controllers before notes at the same sample.
+
+| Check | Result on the development system |
+| --- | --- |
+| Control endpoints | 95 comparisons passed in their relevant playing contexts |
+| Stereo host | Open center and rim across 24 profiles matched engine renders above 0.99 correlation |
+| MIDI | All seven CC26 settings matched direct automation. All six pattern notes produced sound |
+| Graphics | Standalone and VST3 resized under X11. The offscreen renderer handled 20 views and 13 simultaneous rack impacts |
+| Coexistence | Foundry and Madera both loaded and rendered in the same host process |
+| Linux packaging | Standalone smoke test and both VST3 factories passed from extracted archives and both VST3s loaded from the Debian payload |
+| Other targets | Windows binaries and setup cross-built. Universal macOS standalone signatures checked. Native Windows and macOS tests are pending |
+
+The virtual test environment used dummy standalone audio. Physical MIDI hardware and live audio latency were not tested. DPF printed activation and teardown warnings during Pedalboard's plug-in resets. The audio comparisons completed. The native macOS VST3 and disk image are produced by the macOS workflow.

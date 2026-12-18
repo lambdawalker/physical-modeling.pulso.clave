@@ -1,0 +1,90 @@
+#include <bit>
+// SPDX-License-Identifier: MIT
+#include "DistrhoPlugin.hpp"
+#include "Engine.hpp"
+#include "MidiOrder.hpp"
+#include <cstdio>
+START_NAMESPACE_DISTRHO
+class Madera final : public Plugin {
+    Engine engine;
+    MidiOrder<MidiEvent> midi;
+public:
+    Madera():Plugin(total,0,0){}
+    const char* getLabel() const override {return "Madera";}
+    const char* getMaker() const override {return "Madera";}
+    const char* getLicense() const override {return "MIT";}
+    uint32_t getVersion() const override {return d_version(1,0,0);}
+#ifdef MADERA_MULTI
+    void initPortGroup(uint32_t i,PortGroup& g) override{
+        const char* names[]={"Slot_1","Slot_2","Slot_3","Slot_4","Room","Slot_5","Slot_6","Slot_7","Slot_8","Slot_9","Slot_10","Slot_11","Slot_12","Slot_13"};
+        g.name=g.symbol=names[i];
+    }
+    void initAudioPort(bool,uint32_t i,AudioPort& p) override{
+        char name[32];snprintf(name,sizeof name,"Output_%u",i+1);
+        p.groupId=i/2;p.name=p.symbol=name;
+    }
+#endif
+    void initParameter(uint32_t i,Parameter& a) override {
+        auto k=spec(i);
+        char name[80],symbol[80];
+        if(i>=gestureStart){
+            int b=(i-gestureStart)/gestureFields+1;
+            snprintf(name,sizeof name,"Slot %d %s",b,k.name);
+            snprintf(symbol,sizeof symbol,"gesture_%d_%s",b,k.symbol);
+        }else if(i>=extra&&i<extraGrid){
+            snprintf(name,sizeof name,"Slot %d %s",i<extraParts?slotOf(i)+1:5+(int(i)-extraParts)/perBell,k.name);
+            snprintf(symbol,sizeof symbol,"rack_%u",i);
+        }else if(i>=extension){
+            snprintf(name,sizeof name,"%s %u",k.name,i<standId?1+(i-extension)/perBell:i);
+            snprintf(symbol,sizeof symbol,"studio_%u",i);
+        }else if(i>=cal&&i<legacyMap){
+            snprintf(name,sizeof name,"Fit %u %s",(i-cal)/4+1,k.name);
+            snprintf(symbol,sizeof symbol,"fit%u_%s",(i-cal)/4+1,k.symbol);
+        }else if(i>=stride&&i<global){
+            snprintf(name,sizeof name,"Slot %u %s",i/stride+1,k.name);
+            snprintf(symbol,sizeof symbol,"slot%u_%s",i/stride+1,k.symbol);
+        }else{
+            snprintf(name,sizeof name,"%s",k.name);
+            snprintf(symbol,sizeof symbol,"%s",k.symbol);
+        }
+        a.name=name;a.symbol=symbol;a.unit=k.unit;
+        a.hints=meter(i)?kParameterIsOutput|kParameterIsHidden:kParameterIsAutomatable;
+        if(!meter(i)&&(i<gridStart||(i>=slotsId&&i<extraGrid)||i>=gestureStart)&&discrete(i))a.hints|=kParameterIsInteger;
+        if((i>=cal&&i<legacyMap)||(i>=chainStart&&i<slotsId)||(i>=extraGrid&&i<gestureStart))a.hints|=kParameterIsHidden;
+        a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
+        if(i>=gestureStart&&discrete(i)){
+            constexpr const char* toggles[]={"Off","On"};
+            int field=gestureField(i),count=int(k.high)+1;
+            auto labels=field==gestureMode?gestureNames:field==openingCurve?curveNames:field==stickZone?zoneNames:toggles;
+            a.enumValues.count=count;a.enumValues.restrictedMode=true;
+            auto* items=new ParameterEnumerationValue[count];a.enumValues.values=items;
+            for(int j=0;j<count;j++){items[j].value=j;items[j].label=labels[j];}
+        }
+        if(slotOf(i)>=0&&fieldOf(i)==6){
+            a.enumValues.count=bellCount;a.enumValues.restrictedMode=true;
+            auto* items=new ParameterEnumerationValue[bellCount];
+            a.enumValues.values=items;
+            for(int j=0;j<bellCount;j++){items[j].value=bellOrder[j];items[j].label=bells[bellOrder[j]].name;}
+        }
+    }
+    float getParameterValue(uint32_t i) const override{return engine.getParameterValue(i);}
+    void setParameterValue(uint32_t i,float v) override{engine.setParameterValue(i,v);}
+    void activate() override{engine.activate();}
+    void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
+        auto& pos=getTimePosition();auto& b=pos.bbt;
+        bool valid=b.valid&&b.ticksPerBeat>0;
+        engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
+            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==28);
+        for(int b=0;b<maxSlots;b++)for(unsigned mask=engine.gestureChanges[b];mask;mask&=mask-1){
+            int id=gestureId(b,std::countr_zero(mask));
+            requestParameterValueChange(id,engine.a[id]);
+        }
+        for(uint64_t mask=engine.changedCCs;mask;mask&=mask-1){
+            int bit=std::countr_zero(mask);
+            int id=baseFor(bit/3)+performanceCCs[bit%3].field;
+            requestParameterValueChange(id,engine.a[id]);
+        }
+    }
+};
+Plugin* createPlugin(){return new Madera;}
+END_NAMESPACE_DISTRHO

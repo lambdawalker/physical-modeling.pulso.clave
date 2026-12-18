@@ -1,0 +1,132 @@
+Madera 1.0.0   /   Claves and blocks
+
+FIRST MINUTE
+
+Play Q for an open center strike on the grenadilla pair. Try E toward the end,
+then W for a damped edge and R for a damped center. T stops the resonance.
+Play Y for the large wood block, A for the yellow polymer block and H for the
+hollow clave. Click the instrument name to replace a voice. The arrows browse
+in alphabetical order. The sound comes from an impact model with 16 modes
+per slot. The instrument needs no sample library.
+
+Press C once for son clave 3-2. The first bar plays beats 1, 2& and 4.
+The second bar plays 2 and 3. Compare B for rumba, with the third attack
+delayed to 4&. Try M to add wood block answers. Turn up Hand drift on Player
+for slower changes of aim. Try Alternation on repeated Q hits.
+
+KEYBOARD AND MIDI
+
+Note numbers are independent of the octave convention in your DAW. The
+factory layout starts at MIDI 60. Five consecutive notes play open center,
+damped rim, open rim, damped center and choke. A short note triggers the
+entire stroke. Rim on a rod means toward the end of the stick.
+
+  Slot 1   Q W E R T    60 to 64
+  Slot 2   Y U I O P    65 to 69
+  Slot 3   A S D F G    70 to 74
+  Slot 4   H J K L Z    75 to 79
+
+Choose a numbered slot or use + and - in the header. An unused slot or
+a + on the keyboard expands the rack. The letter keys follow four slots at
+a time. MIDI keeps the same physical address for every slot through 13.
+Slot n starts at 60 + 5 times (n minus 1). The last choke is note 124.
+
+  Key    MIDI    Two-bar phrase
+   X      54     Son 2-3
+   C      55     Son 3-2
+   V      56     Rumba 2-3
+   B      57     Rumba 3-2
+   N      58     Son with block answers 2-3
+   M      59     Son with block answers 3-2
+
+These one-shot phrases play slot 1, with answers on slot 2 if available.
+Use internal tempo or let a playing host set the pace. Starting another
+phrase replaces the previous one. To loop, send one trigger every two bars.
+The layout button on Groove cycles through alternate MIDI note maps.
+Return to Patterns 54-59 to use this guide.
+
+PERFORMANCE CONTROLLERS
+
+Send controllers on channel 1 for slot 1 through channel 13 for slot 13.
+Notes use the keyboard map. CC20 moves the strike outward. CC21 sets
+mallet angle. CC1 is grip. The sustain pedal acts as a damper. Channel
+pressure damps the whole rack and poly pressure damps a single instrument.
+
+Open a header page and cycle the selector at the upper right to arm a
+gesture. The previous gesture remains active when you change pages.
+Right-click the selector to step back. Choke works with every gesture.
+
+  CC26       Gesture
+    0-19     Original
+   20-39     Direct edge
+   40-59     Glancing edge
+   60-79     Double contact
+   80-99     Hand Bloom
+  100-119    Edge + Bloom
+  120-127    Automatic selection by strike and contact geometry
+
+Try Hand Bloom on African Hollow. Start near 90% grip, set the opening
+to 45 ms, final grip to 5% and strike R. Only the remaining vibration can
+ring. Moving CC1 during a release takes over smoothly. A dry block may
+need a much faster opening. CC22 sets 1 to 1000 ms of opening time.
+CC23 sets 0 to 500 ms of delay. CC24 selects final grip. CC25 selects
+linear (0-42), exponential (43-85) or S-curve (86-127). Send controls
+before the strike. Some hosts quantize CCs to the start of an audio buffer.
+
+Use Edge to vary proximity, radius, angle, tip or shaft, tangential speed,
+stiffness and wear. Double contact strikes a neighboring point within
+milliseconds. Rebound on Mallet produces a separate, later hit. Use Contact
+to change hand position, palm or port opening, air volume, flex, friction
+and double sensitivity. Increasing the air volume lowers the air mode.
+Opening the palm or slot raises it. Try these on the hollow and temple voices.
+A solid pair has a quieter air contribution from the cupped hand.
+
+For custom assignments go to More > System > MIDI learn, touch a parameter,
+then move a controller. Clear mappings on System. Learned controls take
+priority. Disable factory CC22-26 per slot on Contact if needed.
+
+SOUND AND SPACE
+
+Play shows nominal frequency and decay. The DAW controls scale each
+profile around 100%. Decay describes a nominal 60 dB fall before additional
+mount and hand losses. Variation sets a separate random depth per row.
+The small switches remember the most recent depth while the editor is open.
+
+Body changes material, bending thickness, stiffness, wear and dimensions.
+The displayed values are model geometry. For a rod, bending thickness
+represents effective radius or wall. The striker has its own resonances.
+Try different materials and diameters on Mallet, or alter rebound and wear.
+More > Mount changes between hand, suspension and clamp. Stand transfer
+requires mounted voices. More > Texture controls friction, flex, occasional
+double hits, glancing contact, wear, asymmetry and temperature.
+
+Use Mix for level, stereo position and mic placement. More > Mics includes
+bleed, polarity and phase delay. Turn on an environment in More > Room to
+hear the room send. Madera Multi exposes 14 stereo pairs. Pairs 1-4 carry
+the first four slots, pair 5 carries the room, pairs 6-14 carry slots 5-13.
+
+RACK AND EDITOR
+
+Drag empty space to rotate and scroll to zoom. Click instruments to play.
+Right-click for damped strikes. Focus slot enlarges the selected instrument.
+The cube switches between 3D and two flat pads. The waveform toggles visible
+vibration. Cycle Natural, Impact, Resonance and Slow motion with the next
+button. More > System includes an exploded view and compact performance
+mode. Graphics are independent of audio. Resize by dragging a window edge.
+
+GROOVES AND SAVING
+
+Groove sets the part, tempo and clock. Use More > Arrange for the timeline,
+fills, style and chain length. More > Steps shows 16 eighth notes covering
+two bars. Copy preset first, or click empty cells. Click a selected cell
+again to clear. Adjust stroke, velocity and timing. The chain accepts up to
+eight sections. Export MIDI writes a groove. More > System can also record
+a take from the on-screen instrument. Files are in .madera in your home
+folder. Library offers eight numbered kit files. Save a kit before resetting.
+
+To use your own isolated strike, install Python and NumPy, then run
+  python3 calibrate.py hard.wav --soft gentle.wav --slot 1
+Use a PCM WAV with a clean attack and at least 120 ms of tail. In Library
+select slot 1 and import fit1.txt. The shared eight-mode measurement can be
+enabled per instrument on Groove. Restore factory modes through Library.
+The included fit1.txt is an example derived from public-domain VSCO claves.
