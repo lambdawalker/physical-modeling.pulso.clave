@@ -2,7 +2,7 @@
 
 Madera is a physically modeled clave and block instrument. Build a rack of up to 13 voices from 24 profiles. Strike pairs of sticks, play across a block, change hand pressure while the note rings, or trigger a two-bar phrase.
 
-[Play the four-bar demo](Demos/Son-Rumba.wav) · [Get its MIDI notes](Demos/Son-Rumba.mid) · [Compare all 24 voices](Demos/Profiles.wav) · [Player guide](Source/standalone/PLAY.txt)
+[Download Madera](#download-madera) · [Play the four-bar demo](Demos/Son-Rumba.wav) · [Get its MIDI notes](Demos/Son-Rumba.mid) · [Compare all 24 voices](Demos/Profiles.wav) · [Player guide](Source/standalone/PLAY.txt)
 
 ![Madera with a grenadilla pair, wood block, polymer block and hollow clave](Screenshots/Rack.png)
 
@@ -44,13 +44,27 @@ All models are approximations. The branded profiles use descriptive references a
 - The [Pearl blocks](https://drummersworld.com/store/products/pearl-clave-blocks/) share external dimensions. The three models retain one outline and use different body and air modes, with orange low, yellow medium and green high.
 - The public-domain [VSCO collection](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) provided comparison recordings. Across 12 clave takes, the first group showed modes near 1,852, 2,002 and 2,058 Hz. The other group showed energy near 2,338 Hz and 5.5–5.7 kHz. These informed Studio Amber and Studio Spark. Eight slit-drum takes informed the log voices, with low peaks near 280 and 319 Hz. The recordings include room sound. The instrument stores synthesis coefficients and an example eight-mode fit. No source recordings are distributed.
 
+## Download Madera
+
+For the latest build, sign in to GitHub and open [Build and release Madera](https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave/actions/workflows/release.yml). Choose a successful run on `main`, scroll to **Artifacts**, and download the ZIP for your platform. Extract the ZIP before running the installer.
+
+| Platform | GitHub Actions artifact | Installer |
+| --- | --- | --- |
+| Linux x64 | `madera-packages` | `*-Linux-amd64.deb` |
+| Windows x64 | `madera-packages` | `*-Windows-x64-Setup.exe` |
+| macOS Intel and Apple silicon | `madera-macos-installer` | `*-macOS-universal.dmg` |
+
+Each installer lets you choose a VST3 folder. For portable standalone apps on any platform, use `madera-packages`. It also contains a Linux VST3 ZIP.
+
+[GitHub Releases](https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave/releases) lists versioned downloads and SHA256SUMS once a maintainer pushes a matching version tag, such as `v1.0.0`. Builds on `main` produce Actions artifacts.
+
 ## Install and build
 
-Choose the stereo VST3 for a mixed output or **Madera Multi** for 13 instrument returns plus a room pair. They have independent IDs from Foundry. Kits, calibrations and MIDI exports live under `~/.madera`. The local 1.0.0 builds are in `Downloads/1.0.0/`.
+Choose the stereo VST3 for a mixed output or **Madera Multi** for 13 instrument returns plus a room pair. They have independent IDs from Foundry. Kits, calibrations and MIDI exports live under `~/.madera`.
 
-- **Linux x64** — Run `./Madera` in the project folder or extract the standalone archive and run the executable with the adjacent SDL2 library. For a user VST3 install, copy both bundles from the Linux VST3 ZIP to `~/.vst3` and rescan. The Debian/Ubuntu installer offers a plug-in directory prompt. The Linux VST3 editor uses Cairo and bgfx and requires SSE4.2.
+- **Linux x64** — Extract the standalone archive and run `./Madera` inside the extracted folder with the adjacent SDL2 library. For a user VST3 install, copy both bundles from the Linux VST3 ZIP to `~/.vst3` and rescan. The Debian/Ubuntu installer offers a plug-in directory prompt. The Linux VST3 editor uses Cairo and bgfx and requires SSE4.2.
 - **Windows x64** — Run the Setup executable, choose a scanned VST3 folder, then rescan. The separate portable ZIP contains the standalone and its DLL. Setup is unsigned.
-- **macOS 11+** — The universal standalone ZIP includes the Intel and Apple silicon executables. The application is ad hoc signed and unnotarized. The VST3 bundles and disk image require the macOS build job.
+- **macOS 11+** — The universal standalone ZIP includes the Intel and Apple silicon executables. The application is ad hoc signed and unnotarized. For the VST3 bundles, open the disk image and run **Install Madera**.
 
 For a clean source build, clone recursively or run `git submodule update --init --recursive`. The pinned dependency revisions live in the Git submodules. Follow the tool setup in [the build workflow](.github/workflows/release.yml). On Linux run `Source/standalone/setup.sh` with a fresh DEPS directory, then `scripts/build.sh` and `packaging/linux-windows.sh`. Use the same DEPS directory throughout. The macOS job consumes the universal ZIP and generated editor includes and runs `packaging/macos.sh` with Xcode.
 
@@ -58,11 +72,11 @@ After setup, run `scripts/test.sh` to check notes, controllers, release envelope
 
 Madera adapts Foundry's MIT-licensed rack, editor, performance and packaging code. The new synthesis model and visual geometry live in [Bodies.hpp](Source/Bodies.hpp), [Timbre.hpp](Source/Timbre.hpp), [Engine.hpp](Source/Engine.hpp) and [Scene.hpp](Source/Scene.hpp).
 
-## Local verification for 1.0.0
+## Verification for 1.0.0
 
 The Linux stereo plug-in was tested with Pedalboard. After generating the demos, run `python3 Source/tools/verify-vst3.py` with an optional bundle path to repeat the comparison. The check uses the host's raw parameter interface. Both workstations and hosts can treat simultaneous MIDI CCs differently. Madera orders each block by sample and applies controllers before notes at the same sample.
 
-| Check | Result on the development system |
+| Check | Result |
 | --- | --- |
 | Control endpoints | 95 comparisons passed in their relevant playing contexts |
 | Stereo host | Open center and rim across 24 profiles matched engine renders above 0.99 correlation |
@@ -70,6 +84,6 @@ The Linux stereo plug-in was tested with Pedalboard. After generating the demos,
 | Graphics | Standalone and VST3 resized under X11. The offscreen renderer handled 20 views and 13 simultaneous rack impacts |
 | Coexistence | Foundry and Madera both loaded and rendered in the same host process |
 | Linux packaging | Standalone smoke test and both VST3 factories passed from extracted archives and both VST3s loaded from the Debian payload |
-| Other targets | Windows binaries and setup cross-built. Universal macOS standalone signatures checked. Native Windows and macOS tests are pending |
+| Other targets | The [GitHub Actions build](https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave/actions/runs/50245470964) installed both VST3s into custom folders, loaded their factories and ran the standalone audio smoke test on Windows and macOS. Windows uninstall also passed. |
 
-The virtual test environment used dummy standalone audio. Physical MIDI hardware and live audio latency were not tested. DPF printed activation and teardown warnings during Pedalboard's plug-in resets. The audio comparisons completed. The native macOS VST3 and disk image are produced by the macOS workflow.
+The virtual test environment used dummy standalone audio. Physical MIDI hardware and live audio latency were not tested. DPF printed activation and teardown warnings during Pedalboard's plug-in resets. The audio comparisons completed.
