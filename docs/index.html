@@ -26,6 +26,7 @@
 <a href="#install">Installation</a>
 <h3>Playing Madera</h3>
 <a href="#voices">Instrument library</a>
+<a href="#materials">Materials</a>
 <a href="#rack">Rack &amp; keyboard</a>
 <a href="#phrases">Son &amp; rumba</a>
 <a href="#touch">Articulation</a>
@@ -70,6 +71,16 @@
 <p>Choose a voice to hear its center stroke followed by its rim half a second later. Variation is off and one shared gain preserves level differences. Frequencies show nominal model tuning.</p>
 <div id="filter" class="choices"></div><div id="library"></div>
 <p class="hint">Named instruments are modeled interpretations. See the <a href="@@REPO@@#sound-design-and-evidence">design notes and measurements</a> for the sources behind each profile.</p></section>
+<section id="materials"><h2>Materials</h2>
+<p>Pick a body and a striker to hear them together. Each preview uses the same LP261 dimensions, center strike and velocity. Variation is off and all combinations share one playback gain.</p>
+<div class="samples">
+<h3>Body</h3><div id="bodies" class="swatches" role="group" aria-label="Body material"></div>
+<h3>Striker</h3><div id="sticks" class="swatches" role="group" aria-label="Striker material"></div>
+<button id="pair" aria-live="polite"></button>
+</div>
+<p>Compare glass and bone with a wooden striker. Listen for the higher pitch and longer ring of glass. Keep the body fixed and switch between steel and cork to hear how the striker changes the attack.</p>
+<p>In Madera, open <b>Body → Material</b> or <b>Mallet → Stick material</b>. The swatches stay open while you play. Choose <b>Done</b> to return. Select <b>Profile</b> to restore the original body. Each slot saves its own pairing.</p>
+<p class="hint">These materials use estimated resonance and contact properties. Imported measurements supply their own resonances.</p></section>
 <section id="rack"><h2>Rack &amp; keyboard</h2>
 <p>Select a numbered slot, then click its name to change the instrument. Use the arrows to browse alphabetically. Select an unused number or a piano key marked <b>+</b> to grow the rack to 13 slots.</p>
 <img src="Rack.png" width="1120" height="800" alt="Madera with four instruments, Play controls, an Articulation slider and the piano with phrase keys on the left">

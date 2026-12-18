@@ -158,3 +158,25 @@ window.addEventListener('keydown', e => {
         target.children[letters[i].indexOf(key)].click();
     } else if (phrases.includes(key)) target.children[phrases.indexOf(key)].click();
 });
+
+const pair = {body: 0, striker: 0};
+function auditionPair(play) {
+    const {body, striker} = pair;
+    const {stock} = data;
+    const replay = $('#pair');
+    replay.textContent = 'Play ' + stock.body[body].name + ' + ' + stock.striker[striker].name;
+    if (play) listen(replay, stock.sounds[body][striker]);
+}
+for (const [kind, group] of [['body', '#bodies'], ['striker', '#sticks']]) {
+    data.stock[kind].forEach(({name, color}, i) => {
+        const swatch = button($(group), name, el => {
+            pair[kind] = i;
+            select(el);
+            auditionPair(true);
+        });
+        swatch.style.setProperty('--swatch', color);
+        swatch.setAttribute('aria-pressed', i === pair[kind]);
+    });
+}
+$('#pair').onclick = () => auditionPair(true);
+auditionPair(false);

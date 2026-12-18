@@ -4,7 +4,7 @@ Madera is a physically modeled clave and block instrument. Build a rack of up to
 
 [Download Madera](#download-madera) · [Play the four-bar demo](Demos/Son-Rumba.wav) · [Get its MIDI notes](Demos/Son-Rumba.mid) · [Compare all 24 voices](Demos/Profiles.wav) · [Text guide](Source/standalone/PLAY.txt)
 
-**Interactive player’s guide** · Open the latest successful [guide build](https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave/actions/workflows/pages.yml) and download `madera-player-guide` under **Artifacts**. Extract and open `Madera-Guide.html` in a browser to play the factory rack, compare all 24 profiles and follow the six phrase grids offline.
+**Interactive player’s guide** · Open the latest successful [guide build](https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave/actions/workflows/pages.yml) and download `madera-player-guide` under **Artifacts**. Extract and open `Madera-Guide.html` in a browser to play the factory rack, compare all 24 profiles, audition all 208 material pairings and follow the six phrase grids offline.
 
 To build the guide locally, run `scripts/site.sh` with Python 3 and a C++20 compiler. Open `_site/index.html` or the self-contained `Downloads/Madera-Guide.html`. For GitHub Pages, choose **GitHub Actions** in **Settings → Pages** and run **Publish Madera player guide**. Changes to the guide, audio, engine headers and screenshots trigger a fresh build.
 

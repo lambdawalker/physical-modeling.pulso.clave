@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 import json
 import sys
+import re
 import wave
 
 work = Path(sys.argv[1])
@@ -63,13 +64,30 @@ for n in range(54, 60):
         assert (peak > .005) == bool(cells[-1]), (n, step, peak)
     phrases.append(cells)
 
+stock = {'body': [], 'striker': [], 'sounds': []}
+for line in (work / 'materials.tsv').read_text().splitlines():
+    kind, name, color = line.split('\t')
+    stock[kind].append(dict(name=name, color=color))
+for i in range(1, len(stock['body']) + 1):
+    row = []
+    for j in range(len(stock['striker'])):
+        key = f'pair-{i}-{j}'
+        samples = array('f', (work / (key + '.f32')).read_bytes())
+        assert len(samples) == 24000 and .001 < max(map(abs, samples)) <= 1
+        clips[key] = samples
+        row.append(key + '.wav')
+    stock['sounds'].append(row)
+
 gain = 28500 / max(max(map(abs, values)) for values in clips.values())
 notes = {}
 for n, values in clips.items():
     pcm = array('h', (round(sample * gain) for sample in values))
     if sys.byteorder != 'little':
         pcm.byteswap()
-    notes[n] = wav('note-' + str(n), pcm.tobytes())
+    if isinstance(n, str):
+        wav(n, pcm.tobytes())
+    else:
+        notes[n] = wav('note-' + str(n), pcm.tobytes())
 
 demo = 'Demos/Son-Rumba.wav'
 pcm = array('h', mono(demo))
@@ -85,11 +103,12 @@ template = Path('docs/index.html').read_text()
 for token, path in [('VERSION', 'VERSION'), ('STYLE', 'docs/style.css'), ('ART', 'docs/claves.svg'),
                     ('SCRIPT', 'docs/player.js')]:
     template = template.replace('@@' + token + '@@', Path(path).read_text().strip())
-template = template.replace('@@DATA@@', json.dumps(dict(notes=notes, voices=voices, peaks=peaks, phrases=phrases)))
+template = template.replace('@@DATA@@', json.dumps(dict(notes=notes, voices=voices, peaks=peaks, phrases=phrases, stock=stock)))
 template = template.replace('@@REPO@@', 'https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave')
 assert '@@' not in template
 (site / 'index.html').write_text(template)
-for name, data in files.items():
-    template = template.replace('"' + name + '"', '"' + data + '"')
+# Inline all local media in one pass, including every body/striker combination.
+template = re.sub(r'(?<!download=)"([\w.-]+\.(?:wav|mid|png|txt))"', lambda m: '"' + files[m[1]] + '"', template)
 (downloads / 'Madera-Guide.html').write_text(template)
-print(f'Built guide for {len(voices)} voices, {len(notes)} playable notes and a four-bar demo.')
+pairs = len(stock['body']) * len(stock['striker'])
+print(f'Built guide for {len(voices)} voices, {pairs} pairings, {len(notes)} notes and a four-bar demo.')
