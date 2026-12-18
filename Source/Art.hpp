@@ -31,4 +31,9 @@ inline void setAppearance(Pose& pose) {
     pose.strikerColor = stick.color;
     pose.matchStriker = !pose.stick && pose.metal < CrystalGlass;
 }
+// The output meter encodes a signed delta spanning the full 54 dB range.
+inline void applyResponse(Pose& pose,unsigned code){
+    pose.response(code);
+    pose.level=(int(code>>16)-128)*(54.f/127);
+}
 } // namespace madera

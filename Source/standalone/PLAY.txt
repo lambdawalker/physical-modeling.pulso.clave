@@ -1,5 +1,22 @@
 Madera 1.1.0   /   Claves and blocks
 
+The top bar shows the full preset name and an abbreviation on each numbered
+slot. Use the wheel over the slots or click the arrows at the ends to reach
+all 13. The piano shows note names and octaves alongside the typing
+shortcuts. MIDI note 60 is C4.
+
+Drag a knob up or down. Click its number once to type in the displayed unit.
+Press Enter to apply or Esc to cancel. A dim CC -- is unassigned. Click any
+CC badge, type a controller number from 0 to 119 and press Enter. Press
+Delete while editing a badge to clear its override and restore any available
+factory mapping.
+
+The teal knob varies the adjacent value on each hit. A depth of 25% allows a
+change of up to a quarter of the full range in either direction. On a 0-100
+scale, 60 can become 35-85 and 95 can become 70-100. At 0% the value stays
+fixed. At 100% the whole range is available. The small switch bypasses and
+restores the depth.
+
 FIRST MINUTE
 
 Play Q for an open center strike on the grenadilla pair. Try E toward the end,
@@ -55,7 +72,7 @@ Notes use the keyboard map. CC20 moves the strike outward. CC21 sets
 mallet angle. CC1 is grip. The sustain pedal acts as a damper. Channel
 pressure damps the whole rack and poly pressure damps a single instrument.
 
-Select a slot and drag the Articulation slider beside the piano or use its
+Select a slot and drag the Articulation knob beside the piano or use its
 arrows. Hand Bloom, Edge and Contact show the same setting at top right.
 Right-click the selector to step back. Choke works with every gesture.
 
