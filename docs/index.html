@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#183833">
+<title>Madera · Player’s guide</title>
+<meta name="description" content="Learn Madera’s physically modeled claves and blocks. Hear 24 voices, play son and rumba rhythms and find the MIDI controls.">
+<style>@@STYLE@@</style>
+</head>
+<body>
+<a class="skip" href="#guide">Skip to guide</a>
+<header><div class="wrap">
+<a href="#guide" class="brand"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M5 27L31 9M9 7L27 30" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M17 8L16 3M22 10L25 5" stroke="#cf5427" stroke-width="2"/></svg>Madera</a>
+<span class="edition">Player’s guide</span>
+<a class="github" href="@@REPO@@">GitHub ↗</a>
+<a class="get" href="#install">Get Madera <span>↓</span></a>
+</div></header>
+<div class="wrap layout">
+<aside>
+<button id="menu" aria-expanded="false" aria-controls="contents">In this guide <span>⌄</span></button>
+<nav id="contents" aria-label="In this guide">
+<h3>Get started</h3>
+<a href="#guide">Overview</a>
+<a href="#play">First strikes</a>
+<a href="#install">Installation</a>
+<h3>Playing Madera</h3>
+<a href="#voices">Instrument library</a>
+<a href="#rack">Rack &amp; keyboard</a>
+<a href="#phrases">Son &amp; rumba</a>
+<a href="#touch">Articulation</a>
+<h3>Reference</h3>
+<a href="#midi">MIDI controllers</a>
+<a href="#sound">Shaping the sound</a>
+<a href="#studio">Mixing &amp; saving</a>
+<a href="#help">Troubleshooting</a>
+<a class="plain" href="PLAY.txt" download="Madera.txt">Text guide ↓</a>
+</nav>
+</aside>
+<main>
+<section id="guide">
+<div class="hero">
+@@ART@@
+<div class="intro"><div class="label">VST3 &nbsp; / &nbsp; Standalone &nbsp; · &nbsp; v@@VERSION@@</div>
+<h1>Madera</h1>
+<p>Physically modeled claves, wood blocks and slit drums. Learn the strokes, explore 24 voices and play your first clave rhythm.</p></div>
+<div class="player"><button id="demo" data-src="Son-Rumba.wav" aria-label="Play four-bar demo"></button>
+<div><b>Son to rumba</b><small>4 bars · 120 BPM</small></div>
+<div class="wave" aria-hidden="true"></div><output id="time">0:00</output>
+<a href="Son-Rumba.mid" download="Son-Rumba.mid" title="Download the four-bar MIDI clip">MIDI ↓</a></div>
+</div>
+</section>
+<noscript>Enable JavaScript for the listening examples and keyboard, or download the <a href="PLAY.txt" download="Madera.txt">complete text guide</a>.</noscript>
+<section id="play">
+<h2>First strikes</h2>
+<p>Tap a key below or press its letter. Compare the open center with the brighter rim, then damp the same notes. Choke cuts the preview short.</p>
+<div class="instrument"><label for="voice">Factory slot</label><select id="voice"></select><span id="range"></span></div>
+<div class="pads" id="pads"></div>
+<p class="hint">On a clave stick, the rim is near the end. In the plug-in, play faster or harder to change the attack. The guide uses fixed previews at velocity 110.</p>
+<div role="status" id="status"></div>
+</section>
+<section id="install"><h2>Installation</h2>
+<p>Sign in to GitHub, open the <a href="@@REPO@@/actions/workflows/release.yml">builds</a> and select a successful run on <b>main</b>. Scroll to <b>Artifacts</b> and extract the ZIP for your platform. Tagged builds appear under <a href="@@REPO@@/releases">Releases</a>.</p>
+<div class="choices" id="platforms"><button data-os="linux" aria-pressed="true">Linux</button><button data-os="win" aria-pressed="false">Windows</button><button data-os="mac" aria-pressed="false">macOS</button></div>
+<article id="linux"><h3>Linux x64</h3><p>Download <code>madera-packages</code>. On Debian or Ubuntu, install the <code>.deb</code> and choose a VST3 directory. For a manual installation, extract both bundles from the Linux VST3 ZIP to <code>~/.vst3</code>. The editor requires SSE4.2.</p><p>For the standalone, unpack the Linux archive and run <code>./Madera</code> beside its SDL2 library.</p></article>
+<article id="win" hidden><h3>Windows x64</h3><p>Download <code>madera-packages</code>. Run the unsigned Windows Setup executable and select a VST3 folder your DAW scans. For portable use, extract the Windows ZIP and keep the DLL beside the player.</p></article>
+<article id="mac" hidden><h3>macOS 11+ · Intel and Apple silicon</h3><p>Download <code>madera-macos-installer</code>. Open the DMG and run <b>Install Madera</b> to select a VST3 folder. The universal standalone ZIP is also in <code>madera-packages</code>. The app is ad hoc signed and unnotarized.</p></article>
+<p>Rescan your plug-ins, then load <b>Madera</b> on an instrument track. Choose <b>Madera Multi</b> for individual stereo returns. Both synthesize each strike without a sample library.</p></section>
+<section id="voices"><h2>Instrument library</h2>
+<p>Choose a voice to hear its center stroke followed by its rim half a second later. Variation is off and one shared gain preserves level differences. Frequencies show nominal model tuning.</p>
+<div id="filter" class="choices"></div><div id="library"></div>
+<p class="hint">Named instruments are modeled interpretations. See the <a href="@@REPO@@#sound-design-and-evidence">design notes and measurements</a> for the sources behind each profile.</p></section>
+<section id="rack"><h2>Rack &amp; keyboard</h2>
+<p>Select a numbered slot, then click its name to change the instrument. Use the arrows to browse alphabetically. Select an unused number or a piano key marked <b>+</b> to grow the rack to 13 slots.</p>
+<img src="Rack.png" width="1120" height="800" alt="Madera with four instruments, Play controls, an Articulation slider and the piano with phrase keys on the left">
+<p>Drag empty space to rotate the rack and scroll to zoom. Click an instrument to strike it or right-click to damp it. The cube toggles 3D, the waveform toggles vibration and the third icon cycles the display modes.</p>
+<table><thead><tr><th>Slot</th><th>Letters</th><th>MIDI notes</th></tr></thead><tbody id="mapping"></tbody></table>
+<p>Each group plays open center, damped rim, open rim, damped center and choke. Slot <i>n</i> begins at <code>60 + 5 × (n − 1)</code>. The last choke is 124. Use the numbers if your DAW names octaves differently.</p>
+<p>Letters follow the selected bank of four slots. MIDI addresses stay fixed. On large racks, drag the piano sideways, use the wheel over it or drag the bar underneath. Selecting a slot reveals its keys. When the piano can scroll, taps play on release so dragging stays silent.</p></section>
+<section id="phrases"><h2>Son &amp; rumba</h2>
+<p>The six colored keys to the left of MIDI 60 play two bars on slot 1. Start with <b>C</b> for son 3–2. Try <b>B</b> for rumba and listen for the third strike shifting from beat 4 to the offbeat. Reverse the bars for 2–3.</p>
+<div class="rhythm"><div id="phraseKeys"></div><div id="grid" aria-hidden="true"></div>
+<small><i></i> Slot 1 &nbsp; <i></i> Slot 2 answers &nbsp; · &nbsp; 120 BPM</small></div>
+<p>In Madera, choose <b>Patterns 54–59</b> on Groove. A new phrase replaces the last one. Repeat its note every two bars to loop. The internal tempo or a running host sets the pace. Import the <a href="Son-Rumba.mid" download="Son-Rumba.mid">four-bar MIDI performance</a> at 120 BPM to edit individual strokes.</p></section>
+<section id="touch"><h2>Articulation</h2>
+<p>Choose a slot, then drag the <b>Articulation</b> slider next to the piano or step with its arrows. Hand Bloom, Edge and Contact share that selection. Choke works in every mode.</p>
+<table><thead><tr><th>CC26</th><th>Gesture</th></tr></thead><tbody>
+<tr><td>0–19</td><td>Original · play the mapped stroke</td></tr>
+<tr><td>20–39</td><td>Direct edge · accent the boundary</td></tr>
+<tr><td>40–59</td><td>Glancing edge · slide across the surface</td></tr>
+<tr><td>60–79</td><td>Double contact · touch two nearby points milliseconds apart</td></tr>
+<tr><td>80–99</td><td>Hand Bloom · release damping after impact</td></tr>
+<tr><td>100–119</td><td>Edge + Bloom · combine an edge attack and release</td></tr>
+<tr><td>120–127</td><td>Automatic · let the strike and contact geometry select the gesture</td></tr>
+</tbody></table>
+<blockquote><b>Try a hand release.</b> Load African Hollow in slot 1. Choose Hand Bloom, set Grip to 90%, opening duration to 45 ms and final grip to 5%. Play R. Only remaining vibration can ring out. Shorten the opening on dry voices.</blockquote></section>
+<section id="midi"><h2>MIDI controllers</h2>
+<p>Send controls on channels 1–13 for slots 1–13. Notes follow the keyboard map. Send controls before the strike. Use MIDI Learn to reassign controls and check the displayed CC beside each parameter.</p>
+<table><thead><tr><th>CC</th><th>Control</th></tr></thead><tbody>
+<tr><td>1</td><td>Grip · moving it takes over an automatic opening</td></tr>
+<tr><td>20</td><td>Strike position · center toward rim</td></tr>
+<tr><td>21</td><td>Mallet angle · 0–55°</td></tr>
+<tr><td>22</td><td>Opening duration · 1–1,000 ms</td></tr>
+<tr><td>23</td><td>Release delay · 0–500 ms</td></tr>
+<tr><td>24</td><td>Final grip · 0–100%</td></tr>
+<tr><td>25</td><td>Linear 0–42, exponential 43–85, S-curve 86–127</td></tr>
+<tr><td>26</td><td><a href="#touch">Articulation</a> · seven steps</td></tr>
+<tr><td>64</td><td>Sustain pedal · damps the rack</td></tr>
+</tbody></table><p>Channel pressure damps the rack. Polyphonic pressure damps the instrument addressed by the note.</p></section>
+<section id="sound"><h2>Shaping the sound</h2>
+<p>Each slot has 16 resonating modes. Change one control at a time while repeating the same note to hear which part of the sound moves.</p>
+<dl><dt>Play &amp; Player</dt><dd>Start with Variation off. Add a little strike position variation for individual hits. Increase Hand drift for gradual motion and Alternation for contrasting successive strokes.</dd>
+<dt>Body &amp; Contact</dt><dd>Try wood and polymer, then vary thickness and stiffness. On hollow voices, increasing air volume lowers the air resonance. Opening the palm or port raises it.</dd>
+<dt>Mallet &amp; Edge</dt><dd>Change hardness, weight and diameter to shape the attack. Adjust edge radius and slide speed for glancing hits. Mallet rebound adds a later bounce than Double contact.</dd>
+<dt>Mount &amp; Texture</dt><dd>Under More, compare the hand, suspension and clamp. Use mounted instruments for stand transfer. Texture adds friction, wear and asymmetry.</dd></dl></section>
+<section id="studio"><h2>Mixing &amp; saving</h2>
+<p><b>Mix</b> sets level, pan and microphone placement. Under More, open Mics for bleed, polarity and delay. Select an environment in Room to hear the room send.</p>
+<table><thead><tr><th>Multi stereo pair</th><th>Source</th></tr></thead><tbody><tr><td>1–4</td><td>Slots 1–4</td></tr><tr><td>5</td><td>Room</td></tr><tr><td>6–14</td><td>Slots 5–13</td></tr></tbody></table>
+<p><b>Groove</b> sets tempo and clock. Under More → Steps, copy a preset and edit the 16 eighth notes. Click a selected step again to clear it. Arrange chains up to eight sections. Export MIDI saves a groove and System can record a take.</p>
+<p><b>Library</b> saves eight kits. Save before resetting. Kits, MIDI exports and calibration files live in <code>~/.madera</code> in your home directory.</p>
+<details><summary>Fit a recorded strike</summary><p>Use an isolated PCM WAV with at least 120 ms of tail. Install Python and NumPy, then run the <a href="@@REPO@@/blob/main/Source/calibrate.py">calibration tool</a> in its directory.</p>
+<pre>python3 calibrate.py hard.wav --soft gentle.wav --slot 1</pre>
+<p>Import <code>fit1.txt</code> in Library for slot 1. Enable the shared eight-mode fit per instrument on Groove. Library restores factory modes.</p></details></section>
+<section id="help"><h2>Troubleshooting</h2>
+<details><summary>Why is my instrument silent?</summary><p>Try MIDI 60 with slot 1 active. Release the pedal, turn down Grip and check Output. With Multi, route the first stereo return. If a letter shortcut fails in a host, use MIDI or click the piano.</p></details>
+<details><summary>Where did the pattern buttons go?</summary><p>The six phrase keys are at the far left. Select slot 1 or scroll back, then check Groove is set to Patterns 54–59. Use X, C, V, B, N or M.</p></details>
+<details><summary>How do I reduce graphics work?</summary><p>Turn off vibration or use the cube to switch to flat pads. These display settings leave the audio unchanged.</p></details>
+</section>
+<footer>Madera @@VERSION@@ <a href="@@REPO@@/issues">Report an issue ↗</a><a href="#guide">Back to top ↑</a></footer>
+</main></div>
+<script>const data = @@DATA@@;
+@@SCRIPT@@</script>
+</body></html>

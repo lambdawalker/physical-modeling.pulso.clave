@@ -1,0 +1,38 @@
+<svg class="claves" viewBox="0 0 440 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <linearGradient id="wood" x2="0" y2="1">
+    <stop stop-color="#6d271b"/><stop offset=".045" stop-color="#b95832"/>
+    <stop offset=".19" stop-color="#ec995f"/><stop offset=".27" stop-color="#da814c"/>
+    <stop offset=".43" stop-color="#a84c28"/><stop offset=".64" stop-color="#76301b"/>
+    <stop offset=".9" stop-color="#3b140e"/><stop offset="1" stop-color="#692b19"/>
+  </linearGradient>
+  <linearGradient id="brass" x2="0" y2="1">
+    <stop stop-color="#aa612d"/><stop offset=".2" stop-color="#ffe4a1"/>
+    <stop offset=".4" stop-color="#ffbc5b"/><stop offset=".93" stop-color="#72401c"/>
+  </linearGradient>
+  <radialGradient id="end"><stop stop-color="#59200d"/><stop offset=".85" stop-color="#872e15"/><stop offset="1" stop-color="#d06b39"/></radialGradient>
+  <filter id="cast" x="-30%" y="-100%" width="160%" height="350%"><feDropShadow dx="4" dy="14" stdDeviation="9" flood-color="#070c0a" flood-opacity=".6"/></filter>
+  <pattern id="grain" patternUnits="userSpaceOnUse" width="333" height="16">
+    <path d="M-1 3 Q65 -2 149 3 T334 3M-1 8Q134 4 178 7T334 8M31 11Q72 15 138 12T312 15M5 10L78 9M122 1L190 1M234 6Q251 3 304 7M145 14L198 11" fill="none" stroke="#280c03" stroke-width=".8" opacity=".52"/>
+    <path d="M-1 5 Q105 0 182 5T334 5M80 11L199 9M14 12L74 14M247 12L301 13" fill="none" stroke="#ffca88" stroke-width=".65" opacity=".43"/>
+  </pattern>
+  <g id="stick" filter="url(#cast)">
+    <path id="shaft" d="M12 0H332A10 27 0 1 1 332 54H12A11 27 0 0 1 12 0" fill="url(#wood)"/>
+    <rect x="11" width="320" height="54" fill="url(#grain)"/>
+    <path d="M8 5H334" stroke="#ffcf8a" stroke-width=".85" opacity=".7"/>
+    <g fill="url(#brass)">
+      <path id="band" d="M36 0C20 0 20 54 36 54H40C24 54 24 0 40 0Z"/>
+      <use href="#band" x="7"/><use href="#band" x="260"/><use href="#band" x="267"/>
+    </g>
+    <ellipse cx="12" cy="27" rx="11" ry="26" fill="url(#end)"/>
+    <g stroke="#3d120a" opacity=".55" fill="none"><ellipse cx="12" cy="27" rx="8" ry="22"/><ellipse cx="13" cy="27" rx="6" ry="18"/><ellipse cx="13" cy="27" rx="4" ry="12"/></g>
+  </g>
+</defs>
+<g fill="none" stroke="#fbd099" stroke-width=".8">
+  <circle cx="226" cy="168" r="140" opacity=".27"/><circle cx="226" cy="168" r="119" stroke-dasharray="1 6" opacity=".7"/>
+  <circle cx="226" cy="168" r="151" stroke-dasharray="1 12.18" stroke-width="7" opacity=".4"/>
+</g>
+<use href="#stick" transform="translate(220 173) rotate(29) translate(-171 -27)"/>
+<use href="#stick" transform="translate(228 159) rotate(-42) translate(-171 -27)"/>
+<path d="M183 98l-16 -29m40 23 -4 -41m28 45 8 -27" stroke="#ffcf82" fill="none" stroke-linecap="round" stroke-width="3"/>
+</svg>
