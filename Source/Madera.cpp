@@ -13,7 +13,7 @@ public:
     const char* getLabel() const override {return "Madera";}
     const char* getMaker() const override {return "Madera";}
     const char* getLicense() const override {return "MIT";}
-    uint32_t getVersion() const override {return d_version(1,0,1);}
+    uint32_t getVersion() const override {return d_version(1,1,0);}
 #ifdef MADERA_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
         const char* names[]={"Slot_1","Slot_2","Slot_3","Slot_4","Room","Slot_5","Slot_6","Slot_7","Slot_8","Slot_9","Slot_10","Slot_11","Slot_12","Slot_13"};
@@ -52,6 +52,19 @@ public:
         if(!meter(i)&&(i<gridStart||(i>=slotsId&&i<extraGrid)||i>=gestureStart)&&discrete(i))a.hints|=kParameterIsInteger;
         if((i>=cal&&i<legacyMap)||(i>=chainStart&&i<slotsId)||(i>=extraGrid&&i<gestureStart))a.hints|=kParameterIsHidden;
         a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
+        if(materialSteps(i)>1){
+            a.hints&=~kParameterIsInteger;
+            const int count=int(k.high)+1;
+            a.ranges.max=k.high/materialSteps(i);
+            a.enumValues.count=count;a.enumValues.restrictedMode=true;
+            auto* items=new ParameterEnumerationValue[count];a.enumValues.values=items;
+            for(int j=0;j<count;j++){
+                float value=float(j)/materialSteps(i);
+                int id=int(fromHost(i,value));
+                items[j].value=value;
+                items[j].label=fieldOf(i)==23?materials[id].name:strikers[id].name;
+            }
+        }
         if(i>=gestureStart&&discrete(i)){
             constexpr const char* toggles[]={"Off","On"};
             int field=gestureField(i),count=int(k.high)+1;
@@ -67,8 +80,8 @@ public:
             for(int j=0;j<bellCount;j++){items[j].value=bellOrder[j];items[j].label=bells[bellOrder[j]].name;}
         }
     }
-    float getParameterValue(uint32_t i) const override{return engine.getParameterValue(i);}
-    void setParameterValue(uint32_t i,float v) override{engine.setParameterValue(i,v);}
+    float getParameterValue(uint32_t i) const override{return toHost(i,engine.getParameterValue(i));}
+    void setParameterValue(uint32_t i,float v) override{engine.setParameterValue(i,fromHost(i,v));}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
         auto& pos=getTimePosition();auto& b=pos.bbt;

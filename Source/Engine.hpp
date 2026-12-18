@@ -142,7 +142,10 @@ struct Voice {
         if(prevGrip==p[8]&&previous==profile&&prevHz==p[0]&&prevDecay==p[1]&&prevRate==rate)return;
         previous=profile;prevGrip=p[8];prevHz=p[0];prevDecay=p[1];prevRate=rate;
         const auto& b=bells[profile];
-        auto mat=materials[materialOf(p)],native=materials[b.material];
+        const auto& mat=materials[materialOf(p)];
+        const auto& native=materials[b.material];
+        const auto& stick=strikers[int(p[18])];
+        const bool expanded=materialOf(p)>=CrystalGlass;
         const bool measured=p[36]&&measurement[1]>0;
         const double mass=p[27]*p[29]*p[28]*1e-6*p[24]*mat.density/native.density;
         choke=std::exp(-6.907755/(rate*.014));
@@ -155,6 +158,13 @@ struct Voice {
             double life=b.seconds*m.life*(air?1:mat.life/native.life);
             double amp=b.level*m.amplitude*(i<2||air?1.:mat.brightness);
             double shape=shellPitch(p,i);
+            if(expanded&&!beater&&!air&&!measured){
+                // Progressively stretch or compress flexural overtones. The
+                // fundamental and independent air poles keep their tuning.
+                double high=std::clamp((m.ratio-1.)*.36,0.,1.);
+                shape*=1+mat.dispersion*high;
+                life*=1+(mat.trebleLife-1)*high;
+            }
             // Helmholtz approximation for cupping or a slot. Bore pitch
             // follows length more strongly than the external palm opening.
             if(air&&!measured){
@@ -167,8 +177,12 @@ struct Voice {
                 const float* fit=measurement+4*i;
                 freq=fit[0];life=fit[2];amp=fit[1];shape=shellPitch(p,0);
             }else if(beater){
-                static constexpr double speed[]={1.,.61,1.18,.78};
-                shape=std::sqrt((p[20]/20.)*(60./p[19]))*speed[int(p[18])]*(1.-.002*(ext[flexId]-12));
+                // A metal receiver need not make a wooden striker ring like metal.
+                if(expanded||p[18]>=4){
+                    life=b.seconds*m.life*stick.life;
+                    amp=b.level*m.amplitude*stick.level*native.brightness;
+                }
+                shape=std::sqrt((p[20]/20.)*(60./p[19]))*stick.speed*(1.-.002*(ext[flexId]-12));
             }
             double temp=air?.00172:-.00021;
             shape*=1+temp*(all[tempId]-20)+.00032*(ext[asymId]-5)*(i%2?1:-1)
@@ -228,8 +242,7 @@ struct Voice {
         const double angle=(p[9]+p[13]*.14*noise())*pi/180.;
         // Consume independent random draws even when a depth is zero.
         double hardness=std::clamp(p[2]*.01+p[12]*.002*noise(),0.,1.);
-        constexpr double hardnessScale[]={1,.49,1.24,.19};
-        hardness=std::min(1.,hardness*hardnessScale[int(p[18])]*(1-.004*p[22]));
+        hardness=std::min(1.,hardness*strikers[int(p[18])].hardness*(1-.004*p[22]));
         double hitDb=p[15]*.06*noise();
         if(note!=60){
             double pitch=std::exp2(p[10]*.35*noise()/1200.);
@@ -564,12 +577,9 @@ struct Engine {
                     for(int j=mapStart;j<cpuMeter;j++){
                         int code=int(a[j]),target=learnTarget(code);
                         if(target>=0&&code%128==k){
-                            auto c=spec(target);
-                            if(target>=gestureStart){
-                                int field=gestureField(target);
-                                setParameterValue(target,gestureCCValue(field,d[2]&127));
-                                gestureChanges[(target-gestureStart)/gestureFields]|=1u<<field;
-                            }else setParameterValue(target,c.low+(c.high-c.low)*d[2]/127.f);
+                            setParameterValue(target,learnedValue(target,d[2]&127));
+                            if(target>=gestureStart)
+                                gestureChanges[(target-gestureStart)/gestureFields]|=1u<<gestureField(target);
                             mapped=true;
                         }
                     }

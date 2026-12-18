@@ -7,6 +7,7 @@
 #include <vector>
 #include <mutex>
 #include "Shaders.h"
+#include "Bodies.hpp"
 
 namespace madera {
 constexpr int W=604,H=376;
@@ -250,11 +251,22 @@ struct Mesh {
             tube(prev,next,.018f,1);prev=next;
         }
     }
-    Vertex finish(Vec pos,Vec n,unsigned rgb,float tint=1,bool wood=true){
+    Vertex finish(Vec pos,Vec n,unsigned rgb,float tint=1,Finish surface=Finish::Grain){
         float h=std::clamp(.78f*n.y-.36f*n.x+.49f*n.z,-1.f,1.f);
         float light=.56f+.46f*h+.12f*fabsf(n.z);
         float shine=38*powf(std::max(0.f,.61f*n.y-.28f*n.x+.74f*n.z),16);
-        if(wood){
+        if(surface==Finish::Metal){
+            float reflection=.8f*n.y+.6f*n.z;
+            light=.49f+.36f*h+.19f*cosf(11*reflection);
+            shine=2.3f*shine+94*powf(std::max(0.f,reflection),34);
+        }else if(surface==Finish::Crystal){
+            float rim=1-std::abs(n.z);
+            light=.36f+.36f*h+.28f*rim;
+            shine=2.8f*shine+96*rim*rim*rim;
+        }else if(surface==Finish::Mineral){
+            light+=.07f*sinf(161*pos.x+43*pos.y)*cosf(81*pos.z);
+            shine*=.38f;
+        }else if(surface==Finish::Grain){
             float grain=123*pos.y+35*pos.z+2*sinf(6*pos.x+13*pos.y);
             light+=.057f*sinf(grain)+.038f*sinf(grain*3.6f+2*pos.x)+.046f*cosf(52*pos.z+5*pos.x);
             shine*=.7f;
@@ -272,7 +284,7 @@ struct Mesh {
     }
     // Turn a profile around an arbitrary axis. End-grain disks and the
     // bore are part of the mesh so both ends remain playable when rotated.
-    void turned(Vec a,Vec b,float radius,unsigned colour,float bore=0,bool receiver=false){
+    void turned(Vec a,Vec b,float radius,unsigned colour,float bore=0,bool receiver=false,Finish surface=Finish::Grain){
         Vec u=(b-a).unit(),v=u.cross({0,0,1}).unit(),w=u.cross(v);
         int sides=rack?14:28;
         auto join=[&](float t,float r,float tt,float rr,float shade){
@@ -285,7 +297,7 @@ struct Mesh {
                     p.y+=pose.vibration*cosf(6.28f*f);
                     p.z*=pose.width/pose.depth;
                 }
-                return finish(p,norm,colour,shade);
+                return finish(p,norm,colour,shade,surface);
             };
             for(int j=0;j<sides;j++)
                 quad(make(t,r,j),make(tt,rr,j),make(tt,rr,j+1),make(t,r,j+1));
@@ -316,7 +328,7 @@ struct Mesh {
                 top+=(pose.exploded?(h>0?.18f:-.18f):0)+pose.asym*.04f*x;
                 if(h>0)top-=.066f*pose.dent*expf(-9*x*x);
                 auto normal=Vec{cosf(t)*(yy-y),-(rr-radius)*d,sinf(t)*(yy-y)}.unit();
-                return finish({x,top,z},normal,pose.paint,tint,pose.kind!=3);
+                return finish({x,top,z},normal,pose.paint,tint,materials[pose.metal].finish);
             };
             for(int j=0;j<sides;j++)
                 quad(vertex(y,radius,j),vertex(y,radius,j+1),vertex(yy,rr,j+1),vertex(yy,rr,j));
@@ -346,7 +358,7 @@ struct Mesh {
         bool bar=p.kind<=1;
         if(bar){
             float hole=p.kind==1?std::clamp(1.f-p.thickness/(95*p.depth),.22f,.78f):0;
-            turned({-p.length,0,0},{p.length,0,0},p.depth,p.paint,hole,true);
+            turned({-p.length,0,0},{p.length,0,0},p.depth,p.paint,hole,true,materials[p.metal].finish);
         }else block();
         float hitX=(p.body?.92f-.32f*p.position:.76f*p.position);
         hitX+=p.lip*(.89f-hitX);
@@ -370,10 +382,11 @@ struct Mesh {
             float lift=1-p.hit,rad=(bar&&p.kind==0?p.depth:.101f)*p.diameter;
             Vec contact{x-.24f*lift+p.slide*.23f*lift,h+lift*.45f+rad,z};
             Vec direction=Vec{.46f+.25f*p.slide,.06f+.59f*lift+.39f*p.angle,-.87f}.unit();
-            unsigned colours[]={bar?p.paint:0xeac48a,0x3b434b,0x94c9cf,0xeee0ce};
+            const auto& stick=strikers[p.stick];
+            unsigned color=bar&&!p.stick&&p.metal<CrystalGlass?p.paint:stick.color;
             if(bar){
                 Vec start=contact-direction*(.52f*p.length),end=contact+direction*(1.36f*p.length);
-                turned(start,end,rad,colours[p.stick]);
+                turned(start,end,rad,color,0,false,stick.finish);
                 for(float t:{.81f,.85f}){
                     Vec band=start+(end-start)*t;
                     tube(band,band+direction*.017f,rad*1.018f,2);
@@ -381,7 +394,7 @@ struct Mesh {
             }
             else{
                 turned(contact,contact+direction*1.96f,rad*.47f,0xdfa767);
-                turned(contact-direction*.092f,contact+direction*.092f,rad,colours[p.stick]);
+                turned(contact-direction*.092f,contact+direction*.092f,rad,color,0,false,stick.finish);
                 auto start=contact+direction*1.37f;
                 tube(start,start+direction*.49f,rad*.55f,1);
                 tube(start,start+direction*.032f,rad*.59f,2);

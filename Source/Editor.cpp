@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include "Bodies.hpp"
 #include "standalone/mesh.inc"
 #include "standalone/font.inc"
 #define STB_TRUETYPE_IMPLEMENTATION
@@ -97,7 +98,7 @@ class Editor final : public UI {
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
         if(i>=total)return;
-        if(discrete(i))v=clean(i,v);
+        if(discrete(i))v=clean(i,fromHost(i,v));
         if(wk.a[i]==v)return;
         wk.a[i]=v;
         if(i==slotsId){wk.clampSelection();values=wk.values();active=-1;preview();dirty=true;}
@@ -171,7 +172,7 @@ class Editor final : public UI {
         wk.dragFile.poll();
         if(lastCC!=int(wk.a[ccMeter])){
             lastCC=int(wk.a[ccMeter]);wk.receive(lastCC,[&](int i,float v){
-                wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);dirty=true;
+                wk.a[i]=v;editParameter(i,true);setParameterValue(i,toHost(i,v));editParameter(i,false);dirty=true;
             });
         }
         wk.shape(pose,wk.bell);
@@ -214,7 +215,7 @@ class Editor final : public UI {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         auto write=[&](int i,float v){
             if(wk.a[i]==v)return;
-            wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
+            wk.a[i]=v;editParameter(i,true);setParameterValue(i,toHost(i,v));editParameter(i,false);
         };
         if(!e.press){
             if(wk.pianoDrag!=Workshop::idle){

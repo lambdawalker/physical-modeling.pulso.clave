@@ -43,6 +43,7 @@ constexpr Rect articulationStep(int i){return {30+202*i,677,30,30};}
 constexpr Rect keyboard{292,642,812,142},keys=keyboard.inset(8);
 constexpr Rect keyboardScroll{keys.x,keys.y+keys.h-15,keys.w,16};
 constexpr Rect side{660,108,444,451},sideAction{956,73,148,26};
+constexpr Rect materialTile(int j){return {672+142*(j%3),122+62*(j/3),136,54};}
 constexpr Rect row(int j){return {672,122+61*j,420,48};}
 constexpr Rect rowButton(int j){return {672,row(j).y+4,420,40};}
 constexpr Rect restore{672,126,420,36},transport{672,509,420,36};

@@ -9,8 +9,14 @@ constexpr const char* familyName(Family k){
     return names[k];
 }
 struct ShellSize {double length,width,depth,wall;};
-enum Stock {Native,Blackwood,Rosewood,Maple,Beech,Bamboo,Composite,Polymer,Padauk};
-struct Material {const char* name;double tuning,life,brightness,contact,density;unsigned color;};
+enum Stock {Native,Blackwood,Rosewood,Maple,Beech,Bamboo,Composite,Polymer,Padauk,
+            CrystalGlass,Steel,Brass,Bronze,Aluminum,Bone,Porcelain,Slate};
+enum class Finish { Grain, Satin, Metal, Crystal, Mineral };
+struct Material {const char* name;double tuning,life,brightness,contact,density;unsigned color;
+    // Relative change in overtone spacing and high-mode lifetime.
+    double dispersion=0,trebleLife=1;
+    Finish finish=Finish::Grain;
+};
 constexpr Material materials[]={
     {"Profile",1,1,1,1,1,0},
     {"Grenadilla",1,1,.93,.98,1200,0x583324},
@@ -19,9 +25,45 @@ constexpr Material materials[]={
     {"Beech",1.04,.76,.83,1.14,720,0xd29558},
     {"Bamboo",1.16,.68,1.04,.99,640,0xe7c571},
     {"Composite",1.02,1.19,1.23,.82,1280,0xe4ebdd},
-    {"Polymer",.57,.51,.78,1.24,970,0x429f9b},
-    {"Padauk",1.21,1.28,1.16,.95,770,0xbf5431}
+    {"Polymer",.57,.51,.78,1.24,970,0x429f9b,0,1,Finish::Satin},
+    {"Padauk",1.21,1.28,1.16,.95,770,0xbf5431},
+    // Sound-design estimates at the same dimensions. Tuning is relative
+    // bending speed, not a measured fundamental of a commercial instrument.
+    {"Glass",    1.39,3.20,1.31,.68,2500,0x82dce2, .036,1.28,Finish::Crystal},
+    {"Steel",    1.31,4.60,1.64,.58,7850,0xb3c7da, .061,1.62,Finish::Metal},
+    {"Brass",     .89,2.35,1.27,.76,8500,0xe4b354, .026,1.09,Finish::Metal},
+    {"Bronze",    .99,3.84,1.48,.67,8800,0xc97643, .048,1.37,Finish::Metal},
+    {"Aluminum", 1.28,2.62,1.39,.72,2700,0xd7dee3, .043,1.26,Finish::Metal},
+    {"Bone",      .82, .78,1.04,.89,1900,0xe8d3ab,-.026, .76,Finish::Mineral},
+    {"Porcelain",1.16,1.85,1.19,.79,2400,0xfff9ea, .019, .95,Finish::Satin},
+    {"Slate",     .94,1.08, .90,.94,2780,0x677b84,-.043, .64,Finish::Mineral}
 };
+constexpr int bodyCount=sizeof(materials)/sizeof(Material);
+
+// The striker has its own contact hardness, three ringing modes and finish.
+// Its mass and diameter remain independent player controls.
+struct StrikerStock {
+    const char* name;
+    double speed,hardness,life,level;
+    unsigned color;
+    Finish finish;
+};
+constexpr StrikerStock strikers[]={
+    {"Wood",   1.,  1.,  1.,  1.,  0xeac48a,Finish::Grain},
+    {"Rubber", .61, .49, 1.,  1.,  0x3b434b,Finish::Satin},
+    {"Nylon",  1.18,1.24,1.,  1.,  0x94c9cf,Finish::Satin},
+    {"Felt",   .78, .19, 1.,  1.,  0xeee0ce,Finish::Satin},
+    {"Glass",  1.47,1.22,2.18,1.15,materials[CrystalGlass].color,Finish::Crystal},
+    {"Steel",  1.36,1.46,3.05,1.23,materials[Steel].color,Finish::Metal},
+    {"Brass",   .92,1.15,1.54,1.08,materials[Brass].color,Finish::Metal},
+    {"Bronze", 1.07,1.32,2.48,1.16,materials[Bronze].color,Finish::Metal},
+    {"Aluminum",1.29,1.18,1.76,1.12,materials[Aluminum].color,Finish::Metal},
+    {"Bone",    .85,1.09, .86, .91,materials[Bone].color,Finish::Mineral},
+    {"Porcelain",1.2,1.26,1.38,1.04,materials[Porcelain].color,Finish::Satin},
+    {"Slate",   .97,1.04, .73, .85,materials[Slate].color,Finish::Mineral},
+    {"Cork",    .43, .32, .34, .42,0xbc8753,Finish::Mineral}
+};
+constexpr int strikerCount=sizeof(strikers)/sizeof(StrikerStock);
 struct Instrument {
     const char *name,*tone;
     Family kind;

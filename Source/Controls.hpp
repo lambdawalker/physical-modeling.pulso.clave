@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include "Bodies.hpp"
 struct Control { const char *name,*symbol,*unit; float low,high,start; };
 constexpr Control controls[] = {
     {"Tuning","tuning","%",50,175,100},
@@ -17,12 +18,12 @@ constexpr Control controls[] = {
     {"Angle variation","angle_var","%",0,100,35},
     {"Grip variation","grip_var","%",0,100,0},
     {"Output variation","output_var","%",0,100,0},{},{},
-    {"Stick material","stick_material","",0,3,0},
+    {"Stick material","stick_material","",0,strikerCount-1,0},
     {"Weight","weight","g",25,120,60},
     {"Diameter","diameter","mm",12,32,20},
     {"Rebound","rebound","%",0,100,0},
     {"Stick wear","stick_wear","%",0,100,0},
-    {"Material","body_material","",0,8,0},
+    {"Material","body_material","",0,bodyCount-1,0},
     {"Thickness scale","thickness","x",0.6f,2,1},
     {"Stiffness","stiffness","%",55,150,100},
     {"Surface wear","shell_wear","%",0,100,0},
@@ -42,7 +43,6 @@ constexpr Control controls[] = {
 
 constexpr int rows[]={0,1,2,3,9,8,4};
 constexpr int variations[]={10,11,12,7,13,14,15};
-#include "Bodies.hpp"
 constexpr bool bellNameLess(const char* a,const char* b){
     auto digit=[](char c){return c>='0'&&c<='9';};
     auto lower=[](char c){return c>='A'&&c<='Z'?c+32:int(c);};
@@ -165,6 +165,36 @@ inline Control spec(int i){
 }
 inline float clean(int i,float x){
  auto k=spec(i);x=std::clamp(x,k.low,k.high);return discrete(i)?float(int(x+.5f)):x;
+}
+
+// Kits store sequential integer IDs. VST3 additionally has to preserve both
+// the old plain values in state chunks and normalized DAW automation. Insert
+// the new choices at exact subdivisions between the original values.
+constexpr int materialSteps(int i){
+    return fieldOf(i)==23?2:fieldOf(i)==18?4:1;
+}
+static_assert(bodyCount==8*2+1 && strikerCount==3*4+1);
+inline float toHost(int i,float v){
+    const int steps=materialSteps(i);
+    if(steps==1)return v;
+    const int original=int(spec(i).high)/steps+1;
+    const int j=int(v)-original;
+    return j<0?v:float(j/(steps-1))+(j%(steps-1)+1)/float(steps);
+}
+inline float fromHost(int i,float v){
+    const int steps=materialSteps(i);
+    if(steps==1||!std::isfinite(v))return v;
+    const int high=int(spec(i).high);
+    const int tick=int(std::clamp(v*steps,0.f,float(high))+.5f);
+    return tick%steps ? high/steps+tick-tick/steps : tick/steps;
+}
+
+// MIDI Learn uses the same order as host automation, including the original
+// 1/8 and 1/3 landmarks on controllers already mapped to material selectors.
+inline float learnedValue(int i,int value){
+    if(i>=gestureStart)return gestureCCValue(gestureField(i),value);
+    auto k=spec(i);
+    return fromHost(i,k.low+(k.high-k.low)*value/(127.f*materialSteps(i)));
 }
 
 // Factory performance CCs. MIDI channel n controls rack position n.

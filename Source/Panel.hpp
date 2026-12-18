@@ -3,7 +3,7 @@
 #include "EditorLayout.hpp"
 
 struct Workshop {
-    bool modeHover=false,rack=true,picking=false;
+    bool modeHover=false,rack=true,picking=false,choosingStock=false;
     static constexpr int pickerRows=(bellCount+2)/3, pickerWidth=356, pickerHeight=464/pickerRows;
     madera::Pose group[maxSlots];
     using Time=std::chrono::steady_clock;
@@ -233,7 +233,7 @@ struct Workshop {
     }
     int at(int x,int y)const{
         if(!picking&&ui::articulationSlider.contains(x,y))return gestureId(bell);
-        if(compact||picking||page==12||page==13||page==6||!ui::side.contains(x,y))return -1;
+        if(compact||picking||choosingStock||page==12||page==13||page==6||!ui::side.contains(x,y))return -1;
         if(!page){
             int j=ui::playRow(y);
             if(j<0)return -1;
@@ -413,6 +413,16 @@ struct Workshop {
     float recall[maxSlots][7]{};
     void clearRecall(){for(auto& bank:recall)std::fill_n(bank,7,0.f);}
     template<class Write>bool click(int x,int y,bool threeD,Write write,bool reverse=false){
+        if(choosingStock){
+            if((page==1||page==2)&&ui::side.contains(x,y)){
+                for(int j=0;j<(page==1?bodyCount:strikerCount);++j){
+                    if(ui::materialTile(j).contains(x,y))write(id(0),j);
+                }
+                return true;
+            }
+            if(ui::sideAction.contains(x,y)){choosingStock=false;return true;}
+            if(!ui::keyboard.contains(x,y)&&!ui::stage.contains(x,y))choosingStock=false;
+        }
         if(picking){
             picking=false;
             for(int i=0;i<bellCount;i++)if(choice(i).contains(x,y))write(base()+6,bellOrder[i]);
@@ -484,6 +494,11 @@ struct Workshop {
                 else write(i,saved>0?saved:35.f);
                 return true;
             }
+        }
+        if(materialSteps(i)>1){
+            if(reverse)write(i,a[i]>0?a[i]-1:spec(i).high);
+            else choosingStock=true;
+            return true;
         }
         if(discrete(i)){
 #ifdef SDL_MAIN_HANDLED
@@ -706,6 +721,24 @@ struct Workshop {
             }
             g.button(transport,a[162]?"Stop":"Start",a[162]);return;
         }
+        if(choosingStock&&(page==1||page==2)){
+            const bool body=page==1;
+            const int selected=int(a[id(0)]);
+            g.text(664,90,body?"BODY MATERIAL":"STICK MATERIAL",teal,smallBold);
+            g.button(sideAction,"Done");
+            for(int j=0;j<(body?bodyCount:strikerCount);++j){
+                auto r=materialTile(j);
+                bool on=j==selected;
+                const auto& model=bells[int(values()[6])];
+                unsigned color=body?materials[j?j:model.material].color:strikers[j].color;
+                if(body&&!j&&model.paint)color=model.paint;
+                g.frame(r,on?teal:raised,6,on?teal:edge);
+                g.frame({r.x+10,r.cy()-9,18,18},color,9,well);
+                g.text(r.x+36,r.cy()+4,body?materials[j].name:strikers[j].name,on?ink:paper,smallBold);
+            }
+            g.text(674,520,"Play a note to compare. Choose Done to return.",sand);
+            return;
+        }
         if(page==12||page==13){studioDraw(g);return;}
         if(page>=14){
             int mode=int(a[gestureId(bell)]);
@@ -728,12 +761,11 @@ struct Workshop {
             int i=id(j);auto k=spec(i);float v=a[i];
             if(discrete(i)){
                 const char* options[]={"Off","On","Off","Off","Off"};
-                const char* wood[]={"Wood","Rubber","Nylon","Felt"};
                 const char* clocks[]={"Stopped","Internal","Host"};
                 const char* choice=i==gestureId(bell,openingCurve)?curveNames[int(v)]:
                     i==gestureId(bell,stickZone)?zoneNames[int(v)]:i==gestureId(bell,gestureCCs)?options[int(v)]:
                     i==part(bell,mountId)&&v==0?(bells[int(values()[6])].handheld?"Handheld (profile)":"Clamped (profile)"):i==160?sectionNames[int(v)+(v>4?3:0)]:i==162?clocks[int(v)]:
-                    fieldOf(i)==18?wood[int(v)]:fieldOf(i)==23?materials[materialOf(values())].name:
+                    fieldOf(i)==18?strikers[int(v)].name:fieldOf(i)==23?materials[materialOf(values())].name:
                     slotOf(i)>=0?options[int(v)]:studioOption(partAlias(i),int(v));
                 snprintf(s,sizeof s,"%s     /     %s%s    >",i==gestureId(bell,openingCurve)&&a[gestureId(bell,gestureCCs)]?"Release curve   CC 25":k.name,choice,fieldOf(i)==23&&!v?" (profile)":"");
                 g.button(rowButton(j),s,i==162&&v);continue;

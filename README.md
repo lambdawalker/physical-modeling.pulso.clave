@@ -20,6 +20,16 @@ The six colored keys at the far left play two-bar phrases. Press **C** for son c
 
 Try **African Hollow** with Contact open. Increase Air volume and listen for the lower air resonance. Vary Palm / port opening to change how the air couples to the stick. Open Hand Bloom and select it in the gesture selector, raise Grip to 90%, set Opening duration to 45 ms and play R. Grip can take over midway through the release. A held strike can decay completely before the hand opens.
 
+## Body and striker materials
+
+Choose **Body → Material** or **Mallet → Stick material**. The picker stays open while you play. Try Q for center and E for rim. Choose **Done** to return to the other controls. **Profile** restores the body material of the current instrument.
+
+Each slot offers 16 body materials and 13 striker materials. Glass, steel, brass, bronze, aluminum, bone, porcelain and slate work on both sides of the impact. Cork is a soft striker option. Try a glass body with a cork tip, a bronze block with a steel tip or a bone pair with a wooden striker.
+
+Body material changes bending speed, density, contact time and losses across the resonances. Striker material changes effective hardness and the striker’s own modes. Weight and diameter stay under player control. The material coefficients are sound-design estimates. Imported measurements supply their own modal frequencies and lifetimes. Original kit IDs and VST3 automation points are preserved.
+
+![Material picker with Glass selected on the first slot](Screenshots/Materials.png)
+
 ## Listening guide
 
 Each second of [Profiles.wav](Demos/Profiles.wav) starts with an open center stroke and an open rim stroke follows half a second later. Velocity is 110. Variation is off and one shared gain preserves level differences. The menu sorts names alphabetically while the comparison uses stable profile IDs.

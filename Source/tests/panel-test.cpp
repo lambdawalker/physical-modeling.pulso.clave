@@ -90,6 +90,20 @@ static void checkButtons(){
     assert(click(ui::slot(12))&&w.bell==12&&slots(w.a)==13);
     assert(click(ui::minusBell)&&w.bell==11&&slots(w.a)==12);
     assert(click(ui::plusBell)&&w.bell==12&&slots(w.a)==13);
+    for(int page:{1,2}){
+        assert(click(ui::tab(page)));
+        assert(click(ui::rowButton(0))&&w.choosingStock);
+        int field=page==1?23:18;
+        for(int j=0;j<(page==1?bodyCount:strikerCount);j++){
+            assert(click(ui::materialTile(j))&&w.values()[field]==j);
+            assert(w.a[field]==0);
+            madera::Pose pose;
+            w.shape(pose,w.bell);
+            assert((page==1?pose.metal:pose.stick)==(page==1&&!j?materialOf(w.values()):j));
+        }
+        assert(click(ui::materialTile(0))&&click(ui::sideAction)&&!w.choosingStock);
+    }
+    assert(click(ui::tab(0)));
     assert(click(ui::focus)&&!w.rack);
     assert(click(ui::mode)&&w.view==2);
     assert(w.flatPad(ui::flatPad(0).cx(),ui::stage.cy(),true)==3);

@@ -1,4 +1,4 @@
-Madera 1.0.1   /   Claves and blocks
+Madera 1.1.0   /   Claves and blocks
 
 FIRST MINUTE
 
@@ -94,6 +94,17 @@ Play shows nominal frequency and decay. The DAW controls scale each
 profile around 100%. Decay describes a nominal 60 dB fall before additional
 mount and hand losses. Variation sets a separate random depth per row.
 The small switches remember the most recent depth while the editor is open.
+
+Open Body > Material or Mallet > Stick material. Pick a swatch, play Q or E,
+then pick another while the list stays open. Done returns to the controls.
+Profile restores the instrument's own body material. Wood is the default
+striker. Material choices are independent for each slot and saved in kits.
+
+Try Glass with Cork for a soft attack and clear ring, Bronze with Steel
+for a bright accent, or Bone with Wood for a short, dry stroke. Compare
+Brass, Aluminum, Porcelain and Slate on the same slot. Hold tuning, grip,
+dimensions and velocity steady, with variation off. These are estimated
+materials. A measured fit substitutes its own resonances.
 
 Body changes material, bending thickness, stiffness, wear and dimensions.
 The displayed values are model geometry. For a rod, bending thickness

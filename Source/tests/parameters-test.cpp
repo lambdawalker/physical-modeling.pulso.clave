@@ -34,7 +34,7 @@ static Audio render(int id,float value){
         }
         fclose(f);
     }
-    if(id==23)set(6,6); // polymer vs padauk
+    if(id==23)set(6,6); // polymer vs slate
     if(id==30)set(8,55);
     if(id==part(0,mountId))set(6,0);
     if(id==part(0,tensionId)||id==part(0,padId)||id==standId||id==layoutId||id==linkId)set(part(0,mountId),3);

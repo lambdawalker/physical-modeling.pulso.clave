@@ -21,9 +21,7 @@ template<class Write>void receive(int packed,Write write){
     for(int i=mapStart;i<cpuMeter;i++){
         int j=learnTarget(int(a[i]));
         if(j>=0&&int(a[i])%128==cc){
-            auto c=spec(j);
-            float value=j>=gestureStart?gestureCCValue(gestureField(j),packed%128):c.low+(c.high-c.low)*(packed%128)/127.f;
-            write(j,clean(j,value));
+            write(j,clean(j,learnedValue(j,packed%128)));
         }
     }
 }
