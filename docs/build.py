@@ -104,7 +104,7 @@ for token, path in [('VERSION', 'VERSION'), ('STYLE', 'docs/style.css'), ('ART',
                     ('SCRIPT', 'docs/player.js')]:
     template = template.replace('@@' + token + '@@', Path(path).read_text().strip())
 template = template.replace('@@DATA@@', json.dumps(dict(notes=notes, voices=voices, peaks=peaks, phrases=phrases, stock=stock)))
-template = template.replace('@@REPO@@', 'https://github.com/lambdawalker/https-github.com-lambdawalker-physical-modeling.clave')
+template = template.replace('@@REPO@@', 'https://github.com/lambdawalker/physical-modeling.clave')
 assert '@@' not in template
 (site / 'index.html').write_text(template)
 # Inline all local media in one pass, including every body/striker combination.
