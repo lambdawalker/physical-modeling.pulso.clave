@@ -16,7 +16,9 @@ The top bar shows the full preset name and an abbreviation on each numbered slot
 
 Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
 
-The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
+Drag the amber center up or down to change a value. Drag the teal outer ring to change its variation, or click either number to type. At 0% the ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35 to 85. The engine picks a new value for each strike or movement and leaves the knob at its base setting.
+
+The panel left of the piano contains Gesture, Position, Angle and Grip. Switch to Surface for X and Y in place of Position and Angle. Set audition velocity and decay on Play. Edit sequenced velocity and timing on Steps.
 
 ## First take
 
@@ -30,7 +32,7 @@ Try **African Hollow** with Contact open. Increase Air volume and listen for the
 
 ## Strike surfaces
 
-Click the receiving clave or a block top in 3D. **Surface** opens beside the piano with **X**, **Y**, **Velocity** and **Strike**. Each slot remembers its own aim. Click a number to type an exact value. Right-click **Strike** for a damped hit. Toggle **Surface** again to return to the articulation control. The current gesture stays active.
+Click the receiving clave or a block top in 3D. **Surface** opens beside the piano with **Gesture**, **X**, **Y**, **Grip** and **Strike**. Each slot remembers its own aim. Click a number to type an exact value. Right-click **Strike** for a damped hit. Toggle **Surface** again to return to the articulation control. The current gesture stays active.
 
 | Body | X · CC102 | Y · CC103 |
 |---|---|---|

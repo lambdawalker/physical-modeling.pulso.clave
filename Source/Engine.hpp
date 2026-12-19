@@ -393,7 +393,8 @@ struct Voice {
 };
 struct Engine {
     pm::engines::strike::StickInput input;
-    float a[total]{};
+    float a[parameterCount]{};
+    pm::dsp::Performance randomizer[maxSlots];
     Voice voices[maxSlots];
     // Coalesce UI notifications only. Apply every event at its sample offset.
     unsigned gestureChanges[maxSlots]{};
@@ -459,7 +460,7 @@ struct Engine {
         for(auto& d:low)d=0;
         tail[0]=tail[1]=0;
         for(int b=0;b<maxSlots;b++){
-            auto& v=voices[b];v=Voice{};v.reset(a,b);
+            auto& v=voices[b];v=Voice{};v.reset(a,b);randomizer[b].seed(0x30c12,b);
             v.profile=int(v.p[6]);v.seed+=b*17239;
             v.gain=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
         }
@@ -472,6 +473,7 @@ struct Engine {
         return fieldOf(i)==5?v.hitCode:fieldOf(i)==16?v.response:fieldOf(i)==17?v.ring:v.heat();
     }
     void setParameterValue(int i,float x){
+        if(i>=Depths::first&&i<parameterCount){a[i]=Depths::clean(i,x);return;}
         if(i<0||i>=total||meter(i)||!std::isfinite(x))return;
         if(i==slotsId&&clean(i,x)!=a[i]){
             for(int b=int(clean(i,x));b<slots(a);b++){
@@ -495,8 +497,10 @@ struct Engine {
     }
     void hit(int b,int art,double vel,double rate,xy::Location point={}){
         if(b>=slots(a))return;
-        if(point.face)point.face=xy::head; // One continuous chart per body.
-        voices[b].strike(56+art,vel,rate,false,point);
+        varyContact(voices[b],a,b,art,point,vel,randomizer[b],[&]{
+            if(point.face)point.face=xy::head; // One continuous chart per body.
+            voices[b].strike(56+art,vel,rate,false,point);
+        });
         if(art==4||!a[163])return;
         for(int j=0;j<slots(a);j++)if(j!=b){
             auto& v=voices[j];v.awake=int(rate*6);
@@ -589,6 +593,10 @@ struct Engine {
                 if(s==176&&ev.size>=3&&k==121)input.control(d[0]&15,k,0);
                 if(s==176&&ev.size>=3&&k<120){
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+d[2]);
+                    if(int target=Depths::find(a,k);target>=0){
+                        setParameterValue(target,(d[2]&127)*100.f/127.f);
+                        continue;
+                    }
                     bool mapped=false;
                     for(int j=mapStart;j<cpuMeter;j++){
                         int code=int(a[j]),target=learnTarget(code);

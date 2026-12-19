@@ -1,3 +1,4 @@
+#include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
@@ -101,6 +102,10 @@ class Editor final : public UI {
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
+        if(i>=Depths::first){
+            if(i<parameterCount){wk.a[i]=v;dirty=true;repaint();}
+            return;
+        }
         if(i>=total){
             if(i<total+maxSlots&&std::isfinite(v)){
                 wk.contact(i-total,Workshop::Contact::unpack(unsigned(std::clamp(std::round(v),0.f,16384.f))));
@@ -162,7 +167,7 @@ class Editor final : public UI {
         animate(wk.pending.art,wk.pending.velocity);
     }
     void play(int index){
-        int velocity=index==1?82:112;
+        int velocity=wk.targets[wk.bell].velocity;
         wk.announce(wk.bell*5+index);
         sendNote(0,noteForAction(wk.a,5*wk.bell+index),velocity);
         sendNote(0,noteForAction(wk.a,5*wk.bell+index),0);
