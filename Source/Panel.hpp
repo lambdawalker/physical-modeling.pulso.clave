@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "EditorLayout.hpp"
 
 struct Workshop {
+    pm::ui::StudioPanel studioPanel{parameterCount,ui::stage,false,.55f,1.65f};
+    bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
+    pm::ui::MicStrip micStrip()const{
+        int i=part(bell,micId),j=base()+32,k=base()+33;
+        return {bell,i,j,k,a[i],a[j],a[k]};
+    }
+
     using Pad=pm::ui::StrikePad;
     using Contact=pm::engines::strike::hand::Location;
     static constexpr int entry=total+2; // After the sequencer's two inline editors.
@@ -362,6 +370,8 @@ struct Workshop {
         p.slide=p.lip*(mode==GlancingEdge?1.f:.005f*a[gestureId(b,slideSpeed)]);
         p.bloom=hasBloom(mode);
         p.micDistance=v[32];p.micAngle=v[33];
+        studioPanel.place(p,b,v[33],v[32],p.mic,
+            {size.length/20,size.width/20,size.depth/20},10./scale,1);
         p.heat=unsigned(v[39]);p.hand=v[30];p.wear=v[26];p.scuff=v[22];
         auto ratios=profileRatios(b);
         p.pitchRatio=ratios[0];p.decayRatio=ratios[1];
@@ -763,7 +773,7 @@ struct Workshop {
             g.center(resetView,"Reset view",sand,regular);
         }
         g.fill({28,523,604,1},edge);
-        g.text(28,543,threeD?"Drag to rotate  /  Scroll to zoom  /  Right-click to mute":"Click to play  /  Right-click to mute",sand);
+        g.text(28,543,threeD?"MMB orbit  /  Shift + MMB pan  /  Ctrl + MMB or wheel zoom":"Click to play  /  Right-click to mute",sand);
         char status[24];
         snprintf(status,sizeof status,"SLOT %d %s",bell+1,a[base()+35]?"MUTED":"ACTIVE");
         g.right(505,562,status,a[base()+35]?amber:teal);
@@ -797,7 +807,11 @@ struct Workshop {
             playDial(j,true).paint(g,input,var,a[var],0,100,{"%"},controller(var),teal);
         }
     }
-    void draw(ui::Painter& g,madera::Pose& pose,bool active,bool threeD){
+    void draw(ui::Painter& g,madera::Pose& camera,bool activeNote,bool modelView){
+        drawContent(g,camera,activeNote,modelView);
+        if(stripVisible())studioPanel.paint(g,micStrip());
+    }
+    void drawContent(ui::Painter& g,madera::Pose& pose,bool active,bool threeD){
         using namespace ui;
         header(g);
         piano(g);
