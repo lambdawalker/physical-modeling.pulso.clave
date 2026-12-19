@@ -25,7 +25,7 @@ public:
     const char* getLabel() const override {return "Madera";}
     const char* getMaker() const override {return "Madera";}
     const char* getLicense() const override {return "MIT";}
-    uint32_t getVersion() const override {return d_version(1,2,0);}
+    uint32_t getVersion() const override {return d_version(1,3,0);}
 #ifdef MADERA_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
         const char* names[]={"Slot_1","Slot_2","Slot_3","Slot_4","Room","Slot_5","Slot_6","Slot_7","Slot_8","Slot_9","Slot_10","Slot_11","Slot_12","Slot_13","Mic_B_1","Mic_B_2","Mic_B_3","Mic_B_4","Mic_B_5","Mic_B_6","Mic_B_7","Mic_B_8","Mic_B_9","Mic_B_10","Mic_B_11","Mic_B_12","Mic_B_13"};

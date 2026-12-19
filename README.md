@@ -146,7 +146,7 @@ All models are approximations. The branded profiles use descriptive references a
 
 ## Download Madera
 
-[Download Madera 1.2.0](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases/tag/v1.2.0) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+[Download Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases/latest) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
 
 For a development build, sign in to GitHub and open [Build and release Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/release.yml). Choose a successful run on `main`, scroll to **Artifacts**, and download the ZIP for your platform. Extract the ZIP before running the installer.
 
@@ -200,4 +200,4 @@ Open **Model + I/O** next to **Mic + FX**. Sympathy starts at 16% on a new rack.
 
 **Madera Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 5, or **By mic** to add the B capsules on pairs 15–27. The Multi build exposes 27 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
 
-See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/d36d014012ea8f4ba8f925c6e9da863bcc27d4d4/docs/Modeling.md).
+See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).
