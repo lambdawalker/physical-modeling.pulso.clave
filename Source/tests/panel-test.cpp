@@ -164,7 +164,7 @@ static void checkSurfaces(){
         return w.click(r.cx(),r.cy(),true,[](int,float){assert(false);});
     };
     assert(click(ui::surfaceButton)&&w.surfaceMode);
-    assert(click(Pad::dial(0).value)&&w.input.active());
+    assert(click(pm::ui::PointPad::number(0))&&w.input.active());
     for(int c:{int('3'),int('1'),13})w.type(c,[](int,float){assert(false);});
     assert(w.targets[0].aim.point.x==31);
     assert(click(Pad::fire)&&w.sendTouch&&w.pending.aim.point.x==31);

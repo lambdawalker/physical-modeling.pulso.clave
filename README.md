@@ -20,6 +20,12 @@ Drag the amber center up or down to change a value. Drag the teal outer ring to 
 
 The panel left of the piano contains Gesture, Position, Angle and Grip. Switch to Surface for X and Y in place of Position and Angle. Set audition velocity and decay on Play. Edit sequenced velocity and timing on Steps.
 
+### Surface point
+
+Open Surface and drag the amber point beside the piano. Click X or Y to type a coordinate. The arrow opens a larger view with separate sliders for X and Y variation. Click either teal percentage to type it or its badge to assign a controller. Right-click the pad to center it. Right-click a slider to reset that axis.
+
+Choose the ellipse for a rounded area or the rectangle for independent X and Y movement. The cross varies one axis at a time. The teal area stays within the current surface. Set one slider to zero to move along a line, or both to zero to repeat the same target. Press Strike to hear the point. MIDI notes use the incoming coordinates for their channel.
+
 ## First take
 
 Play **Q** for the center of the grenadilla pair. Alternate **Q** and **E** for center and rim, and compare **R** with **Q** to hear hand damping. Press **T** to choke. Play **Y**, **A** and **H** to audition the other three instruments. Click the name in the header to replace the selected instrument. Select an unused number to extend the rack.

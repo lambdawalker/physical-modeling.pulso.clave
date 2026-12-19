@@ -148,7 +148,7 @@ int main(int argc,char** argv){
             switch(e.type){
             case SDL_QUIT:running=false;break;
             case SDL_WINDOWEVENT:
-                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();wk.pad.drag=knob=wk.micDrag=-1;wk.pianoDrag=Workshop::idle;drag=false;dirty=true;}
+                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();wk.pointPad.drag=-1;wk.pad.drag=knob=wk.micDrag=-1;wk.pianoDrag=Workshop::idle;drag=false;dirty=true;}
                 if(e.window.event==SDL_WINDOWEVENT_DISPLAY_CHANGED||e.window.event==SDL_WINDOWEVENT_EXPOSED||e.window.event==SDL_WINDOWEVENT_SIZE_CHANGED)dirty=true;break;
             case SDL_USEREVENT+1:{
                 int d=e.user.code;SDL_LockAudioDevice(device);
@@ -190,6 +190,7 @@ int main(int argc,char** argv){
                     drag=true;moved=false;x0=x;y0=y;}
                 break;}
             case SDL_MOUSEBUTTONUP:{
+                wk.pointPad.drag=-1;
                 wk.pad.drag=-1;
                 if(wk.pianoDrag!=Workshop::idle){
                     playKey(wk.endPianoDrag(e.button.x,e.button.y,write));dirty=true;break;
@@ -200,6 +201,7 @@ int main(int argc,char** argv){
                 }
                 drag=false;knob=-1;wk.micDrag=-1;break;}
             case SDL_MOUSEMOTION:
+                if(wk.pointPad.drag>=0){wk.editPoint(e.motion.x,e.motion.y,false,false,write);dirty=true;break;}
                 if(wk.pad.drag>=0){wk.pad.move(e.motion.y,wk.targets);dirty=true;break;}
                 if(wk.movePiano(e.motion.x)){dirty=true;break;}
                 if(wk.micDrag>=0){
