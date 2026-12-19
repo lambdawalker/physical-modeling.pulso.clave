@@ -28,6 +28,21 @@ The six colored keys at the far left play two-bar phrases. Press **C** for son c
 
 Try **African Hollow** with Contact open. Increase Air volume and listen for the lower air resonance. Vary Palm / port opening to change how the air couples to the stick. Open Hand Bloom and select it in the gesture selector, raise Grip to 90%, set Opening duration to 45 ms and play R. Grip can take over midway through the release. A held strike can decay completely before the hand opens.
 
+## Strike surfaces
+
+Click the receiving clave or a block top in 3D. **Surface** opens beside the piano with **X**, **Y**, **Velocity** and **Strike**. Each slot remembers its own aim. Click a number to type an exact value. Right-click **Strike** for a damped hit. Toggle **Surface** again to return to the articulation control. The current gesture stays active.
+
+| Body | X · CC102 | Y · CC103 |
+|---|---|---|
+| Solid and hollow claves | Along the shaft from left to right | Around the cylinder. 64 is near the top and 0 and 127 meet underneath |
+| Blocks, temple bowls and slit drums | Left to right | Near to far across the top |
+
+The teal ring marks the target. Drag to rotate the view or choose **Focus slot** to see its far side. The ends, bevels and bore of the claves stay outside the working area. On blocks, positions beyond the outline project onto the rounded top.
+
+For a quick comparison, send CC102 = 32 and CC103 = 64 before MIDI note 60, then repeat with CC103 = 95. Note velocity sets the force. Each channel keeps its own coordinates until CC20 or CC121 clears them. Either axis starts the other at 64. Position variation no longer moves an explicit point. Other variations, grip, damping and rebound still apply. A learned assignment takes priority. The five original notes per slot and all phrase triggers still work.
+
+Use **More → System → Record MIDI take** to save X/Y with the strokes. Live takes use one MIDI channel per slot. Kit files and the groove sequencer retain their existing format.
+
 ## Body and striker materials
 
 Choose **Body → Material** or **Mallet → Stick material**. The picker stays open while you play. Try Q for center and E for rim. Choose **Done** to return to the other controls. **Profile** restores the body material of the current instrument.

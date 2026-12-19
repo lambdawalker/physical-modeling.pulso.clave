@@ -6,6 +6,8 @@
 #include <algorithm>
 constexpr double pi = 3.141592653589793;
 #include "Controls.hpp"
+#include "vendor/pulso/common/include/pm/engines/strike/aim.hpp"
+namespace xy=pm::engines::strike::hand;
 #include "Timbre.hpp"
 // Spatial order for grip and tangential force along each shell face.
 constexpr int modeOrder[]={1,2,2,3,4,3,5,4,6,5,7,6,8,9,10,11};
@@ -14,6 +16,7 @@ using pm::dsp::Resonator;
 using pm::dsp::ContactBand;
 #include "vendor/pulso/common/include/pm/dsp/rack_gestures.inc"
 struct Voice {
+    xy::Location contact{}; // Captured once per primary hit including any rebound.
     Opening opening;
     LipContact edge;
     float* gesture=nullptr;
@@ -77,7 +80,21 @@ struct Voice {
         bool rim=note==57||note==58;
         bool muted=note==57||note==59;
         auto k=bells[profile].kind;
-        const double x=rim?.04+.16*position:.5-.38*position;
+        double x=rim?.04+.16*position:.5-.38*position;
+        double across=0,theta=0;
+        if(contact.face){
+            x=contact.x/127.;
+            if(rod(k)){
+                x=.016+.968*x; // Exclude end caps and bevels.
+                theta=xy::tau*(contact.y/127.-.5);
+            }else{
+                // Project the square onto the rounded or elliptical lid.
+                double u=2*x-1, v=1-2*contact.y/127., n=k==Temple?2.:1./.17;
+                double scale=std::max(1.,std::pow(std::pow(std::abs(u),n)+std::pow(std::abs(v),n),1/n));
+                x=.5+.48*u/scale;
+                across=v/scale;
+            }
+        }
         const double cut=std::sin(angle);
         for(int j=0;j<16;j++){
             int order=j/2;
@@ -95,6 +112,19 @@ struct Voice {
                 double flank=std::cos(pi*x*(1+order));
                 normal=j%2?flank+.36*tongue:tongue+.19*flank;
                 if(k==Slit&&rim&&j==1)normal*=1.65;
+            }
+            if(contact.face){
+                if(rod(k)){
+                    // Resolve radial force onto the two bending planes.
+                    // The air and contact bands radiate around the shaft.
+                    if(j<6||j>10)normal*=j%2?std::sin(theta):std::cos(theta);
+                    else normal*=.85+.15*std::cos((j-5)*theta);
+                }else{
+                    // Symmetric plate modes peak on the center line. Odd
+                    // modes reverse sign on the opposite side of the plate.
+                    double phase=pi*.5*(1+j%3)*across;
+                    normal*=j%2?.28+.88*std::sin(phase):std::cos(phase);
+                }
             }
             bool bright=(j>=2&&j<=5)||j>=9;
             double accent=bright?(.36+.99*velocity*velocity)*(.55+.76*hardness):1.;
@@ -167,7 +197,8 @@ struct Voice {
         }
         damp(lastNote,rate);
     }
-    void strike(int note,double velocity,double rate,bool secondary=false) {
+    void strike(int note,double velocity,double rate,bool secondary=false,xy::Location point={}) {
+        if(!secondary)contact=note==60?xy::Location{}:point;
         awake=int(rate*8);
         double forceGain=1;
         if(!secondary){
@@ -210,7 +241,8 @@ struct Voice {
         double& bias=remembered[repeat&1];
         if(repeat>2)position+=(p[3]*.01+bias-position)*g[6]*.009;
         position=std::clamp(position,0.,1.);
-        if(!secondary&&note!=60)bias=position-p[3]*.01;
+        if(contact.face)position=std::abs(2*contact.x/127.-1);
+        else if(!secondary&&note!=60)bias=position-p[3]*.01;
 
         const double angle=vary(9,13,noise())*pi/180.;
         // Consume independent random draws even when a depth is zero.
@@ -360,6 +392,7 @@ struct Voice {
     }
 };
 struct Engine {
+    pm::engines::strike::StickInput input;
     float a[total]{};
     Voice voices[maxSlots];
     // Coalesce UI notifications only. Apply every event at its sample offset.
@@ -418,6 +451,7 @@ struct Engine {
     int64_t step=-1;
     Engine(){for(int i=0;i<total;i++)a[i]=spec(i).start;activate();}
     void activate(){
+        input.reset();
         stopPhrase();phase=0;step=-1;
         meterFrames=0;peakHold=cpuAvg=0;
         std::fill(room.begin(),room.end(),0);pos=0;bridge=0;
@@ -459,9 +493,10 @@ struct Engine {
             v.profile=int(v.p[6]);v.prevRate=0;
         }else if(i>=cal)for(auto& v:voices)v.prevRate=0;
     }
-    void hit(int b,int art,double vel,double rate){
+    void hit(int b,int art,double vel,double rate,xy::Location point={}){
         if(b>=slots(a))return;
-        voices[b].strike(56+art,vel,rate);
+        if(point.face)point.face=xy::head; // One continuous chart per body.
+        voices[b].strike(56+art,vel,rate,false,point);
         if(art==4||!a[163])return;
         for(int j=0;j<slots(a);j++)if(j!=b){
             auto& v=voices[j];v.awake=int(rate*6);
@@ -535,6 +570,12 @@ struct Engine {
         };
         if(followHost&&!playing)stopPhrase();
         refresh(0);
+        if(frames)input.auditions.drain([&](const xy::Touch& tap){
+            if(!tap.velocity||tap.part>=slots(a))return;
+            auto& voice=voices[tap.part];
+            voice.wait=voice.after=0;
+            hit(tap.part,tap.art,tap.velocity/127.,rate,tap.aim.point);
+        });
         if(multi)for(int b=slots(a);b<maxSlots;b++){
             int channel=2*(b+(b>=4));
             std::fill_n(out[channel],frames,0.f);std::fill_n(out[channel+1],frames,0.f);
@@ -545,6 +586,7 @@ struct Engine {
                 auto& ev=events[e++];auto d=ev.data;
                 if(ev.size<2)continue;
                 int s=d[0]&240,k=d[1],offset=midiAction(a,k);
+                if(s==176&&ev.size>=3&&k==121)input.control(d[0]&15,k,0);
                 if(s==176&&ev.size>=3&&k<120){
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+d[2]);
                     bool mapped=false;
@@ -558,6 +600,7 @@ struct Engine {
                         }
                     }
                     if(mapped){refresh(t);continue;}
+                    if(k!=104&&input.control(d[0]&15,k,d[2]&127))continue;
                     performanceCC(d[0]&15,k,d[2]&127,rate);
                 }
                 if(s==144&&ev.size>=3&&d[2]){
@@ -568,7 +611,7 @@ struct Engine {
                     }
                     if(offset<0){if(a[legacyMap]!=1)continue;offset=0;}
                     int b=offset/5;voices[b].wait=voices[b].after=0;
-                    hit(b,offset%5,d[2]/127.,rate);
+                    hit(b,offset%5,d[2]/127.,rate,input.channels[d[0]&15].point);
                 }else if(s==208||(ev.size>=3&&((s==176&&k==64)||s==160))){
                     for(int b=0;b<slots(a);b++)if(s!=160||(offset>=0&&offset<phraseBase&&offset/5==b)){
                         auto& v=voices[b];v.hand=(s==208?k:d[2])/127.;v.damp(v.lastNote,rate);

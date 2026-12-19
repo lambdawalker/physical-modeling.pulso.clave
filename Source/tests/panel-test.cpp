@@ -161,7 +161,60 @@ static void checkButtons(){
     assert(click(ui::variationSwitch(2))&&w.learn==w.base()+variations[2]);
 }
 
+static void checkSurfaces(){
+    Workshop w;
+    madera::Pose p;
+    using Pad=Workshop::Pad;
+    auto click=[&](pm::ui::Rect r){
+        return w.click(r.cx(),r.cy(),true,[](int,float){assert(false);});
+    };
+    assert(click(ui::surfaceButton)&&w.surfaceMode);
+    assert(click(Pad::dial(0).value)&&w.input.active());
+    for(int c:{int('3'),int('1'),13})w.type(c,[](int,float){assert(false);});
+    assert(w.targets[0].aim.point.x==31);
+    assert(click(Pad::fire)&&w.sendTouch&&w.pending.aim.point.x==31);
+    w.sendTouch=false;
+    w.bell=1;w.clampSelection();
+    assert(click(Pad::fire)&&w.pending.part==1&&w.pending.aim.point.x==64);
+    assert(click(ui::surfaceButton)&&!w.surfaceMode);
+    for(bool rack:{false,true}){
+        w.rack=rack;
+        for(int b=0;b<4;b++){
+            w.bell=b;
+            w.scene(p);
+            madera::Mesh mesh;mesh.capture=true;mesh.build(p);
+            bool found=false;
+            for(auto& q:mesh.patches){
+                if(q.part!=b)continue;
+                auto v=mesh.triangles[q.first+2];
+                if(w.tap(p,ui::stage.cx()+int(std::round(v.x)),ui::stage.cy()-int(std::round(v.y)),true)){
+                    assert(w.pending.part==b && w.surfaceMode && w.sendTouch);
+                    assert(w.pending.art==1||w.pending.art==3);
+                    found=true;break;
+                }
+            }
+            assert(found);
+        }
+    }
+    assert(!w.tap(p,ui::stage.x,ui::stage.y,false));
+    w.recording=true;
+    w.takeStart=Workshop::Time::now();
+    w.strike(2,108);
+    auto point=w.targets[0].aim.point;
+    w.contact(2,point);
+    assert(w.take.size()==1&&w.take[0].point==point);
+    w.take.push_back({100,10,92,{}});
+    auto bytes=w.encodeMidi(true);
+    // Coordinate messages must precede the note on the correct channel.
+    unsigned char first[]={0xb2,102,point.x,0,0xb2,103,point.y,0,0x92,70,108};
+    unsigned char next[]={0xb2,121,0,0,0x92,70,92};
+    auto pos=std::search(bytes.begin(),bytes.end(),std::begin(first),std::end(first));
+    assert(pos!=bytes.end()&&std::search(pos,bytes.end(),std::begin(next),std::end(next))!=bytes.end());
+    assert(!w.encodeMidi(false).empty());
+}
+
 int main(){
+    checkSurfaces();
     checkPiano();
     checkButtons();
     Workshop w;

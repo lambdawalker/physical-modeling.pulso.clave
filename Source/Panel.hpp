@@ -3,6 +3,44 @@
 #include "EditorLayout.hpp"
 
 struct Workshop {
+    using Pad=pm::ui::StrikePad;
+    using Contact=pm::engines::strike::hand::Location;
+    static constexpr int entry=total+2; // After the sequencer's two inline editors.
+    Pad pad;
+    pm::ui::HandSurface targets[maxSlots];
+    bool surfaceMode=false,sendTouch=false;
+    pm::engines::strike::hand::Touch pending{};
+    void strikePoint(int art){
+        auto& target=targets[bell];
+        pending={target.aim,bell,art,target.velocity};
+        sendTouch=true;
+    }
+    // Pick against the same projected body in both backends. Caps, bore,
+    // stands and microphones occlude the strike surface without playing it.
+    bool tap(madera::Pose camera,int x,int y,bool muted){
+        scene(camera);
+        madera::Mesh mesh;
+        mesh.capture=true;mesh.build(camera);
+        pm::ui::Hit hit{0,1,0,0};
+        const auto& v=mesh.triangles;
+        for(std::size_t i=0;i+2<v.size();i+=3)
+            pm::ui::hitTriangle(v[i],v[i+1],v[i+2],x-ui::stage.cx(),ui::stage.cy()-y,i,hit);
+        pulso::art::blocks::Target t;
+        int b=hit.depth<1?mesh.locate(hit.first,hit.u,hit.v,t):-1;
+        if(b<0||b>=slots(a))return false;
+        bell=b;clampSelection();surfaceMode=true;
+        targets[b].set(0,127*t.x);targets[b].set(1,127*t.y);
+        bool edge=mesh.articulation(hit.first)%5==2;
+        strikePoint(muted?(edge?1:3):(edge?2:0));
+        return true;
+    }
+    void contact(int b,Contact p){
+        targets[b].last=p;
+        // The host may deliver the position meter after the strike meter.
+        auto n=recorded[b];
+        if(recording&&n&&n<=take.size())take[n-1].point=p;
+        recorded[b]=0;
+    }
     bool modeHover=false,rack=true,picking=false,choosingStock=false;
     static constexpr int pickerRows=(bellCount+2)/3, pickerWidth=356, pickerHeight=464/pickerRows;
     madera::Pose group[maxSlots];
@@ -61,14 +99,19 @@ struct Workshop {
     }
     void piano(ui::Painter& g)const{
         using namespace ui;
-        int mode=int(a[gestureId(bell)]);
-        char tag[32];
-        snprintf(tag,sizeof tag,"SLOT %d",bell+1);
-        Piano::heading(g,tag,gestureNames[mode]);
-        int target=gestureId(bell);
-        articulationDial.paint(g,input,target,mode,0,6,{},controller(target));
-        snprintf(tag,sizeof tag,"MIDI %d",noteForAction(a,5*bell));
-        g.center({162,719,90,24},tag,sand,mono);
+        if(surfaceMode){
+            bool shaft=rod(bells[int(a[base()+6])].kind);
+            pad.paint(g,input,entry,targets[bell],shaft?"Cylinder":"Top face");
+        }else{
+            int mode=int(a[gestureId(bell)]);
+            char tag[32];
+            snprintf(tag,sizeof tag,"SLOT %d",bell+1);
+            Piano::heading(g,tag,gestureNames[mode]);
+            int target=gestureId(bell);
+            articulationDial.paint(g,input,target,mode,0,6,{},controller(target));
+            snprintf(tag,sizeof tag,"MIDI %d",noteForAction(a,5*bell));
+            g.center({162,719,90,24},tag,sand,mono);
+        }
         auto now=Time::now();
         auto layout=keyboardLayout();
         layout.paint(g,[&](int j)->pm::ui::PianoLabel{
@@ -84,7 +127,11 @@ struct Workshop {
         });
     }
     void strike(int b,unsigned code){
-        if(recording&&code)take.push_back({std::chrono::duration<double,std::milli>(Time::now()-takeStart).count(),5*b+int((code>>7)&7),int(code&127)});
+        if(recording&&code){
+            take.push_back({std::chrono::duration<double,std::milli>(Time::now()-takeStart).count(),
+                            5*b+int((code>>7)&7),int(code&127),targets[b].last});
+            recorded[b]=take.size();
+        }
         hits[b]=Time::now();announce(5*b+((code>>7)&7));
     }
     bool moving()const{
@@ -166,7 +213,8 @@ struct Workshop {
     }
     template<class Write>void type(unsigned key,Write write){
         input.key(key,[&](int i,float v){
-            if(i<total)write(i,clean(i,v));
+            if(i>=entry)targets[pad.part].set(i-entry,v);
+            else if(i<total)write(i,clean(i,v));
             else write(stepTarget,stepValue(i-total,v));
         },[&](int i,int cc){assign(i,cc,write);});
     }
@@ -238,6 +286,12 @@ struct Workshop {
         auto v=a+baseFor(b);auto size=shellSize(v);p.mode=view;p.layout=int(a[layoutId]);p.standType=int(a[standId]);p.exploded=exploded;
         auto e=a+part(b);p.mount=mountFor(int(v[6]),e);p.dent=e[dentId]*.01f;p.asym=e[asymId]*.01f;p.mic=int(e[micId]);
         const auto& model=bells[int(v[6])];
+        auto point=[](Contact q){
+            return pulso::art::blocks::Target{bool(q.face),q.x/127.f,q.y/127.f};
+        };
+        p.preview=point(surfaceMode&&b==bell?targets[b].aim.point:Contact{});
+        float age=std::chrono::duration<float>(Time::now()-hits[b]).count();
+        p.impact=point(age<(view==3?2.6f:.85f)?targets[b].last:Contact{});
         p.kind=model.kind;p.aperture=a[gestureId(b,portArea)]*.01f;
         float scale=std::max(94.,size.length/(rack?1.92:2.65));
         p.length=size.length/(2*scale);
@@ -391,6 +445,16 @@ struct Workshop {
         if(picking){
             picking=false;
             for(int i=0;i<bellCount;i++)if(choice(i).contains(x,y))write(base()+6,bellOrder[i]);
+            return true;
+        }
+        if(ui::surfaceButton.contains(x,y)){
+            input.cancel();surfaceMode=!surfaceMode;
+            return true;
+        }
+        if(surfaceMode&&Pad::frame.contains(x,y)){
+            input.cancel();
+            pad.press(x,y,reverse,input,entry,bell,targets[bell]);
+            if(Pad::fire.contains(x,y))strikePoint(reverse?3:0);
             return true;
         }
         for(int j=0;j<3;j++)if(ui::gestureTab(j).contains(x,y)){
@@ -604,7 +668,10 @@ struct Workshop {
         g.text(28,543,threeD?"Drag to rotate  /  Scroll to zoom  /  Right-click to mute":"Click to play  /  Right-click to mute",sand);
         char status[24];
         snprintf(status,sizeof status,"SLOT %d %s",bell+1,a[base()+35]?"MUTED":"ACTIVE");
-        g.right(632,543,status,a[base()+35]?amber:teal);
+        g.right(505,562,status,a[base()+35]?amber:teal);
+        g.button(surfaceButton,"Surface",surfaceMode);
+        if(surfaceMode&&!modeHover)g.text(28,562,rod(bells[int(a[base()+6])].kind)?
+            "X along shaft   /   Y around shaft":"X left to right   /   Y near to far",teal);
     }
     void playPanel(ui::Painter& g,const madera::Pose& pose,bool active)const{
         using namespace ui;

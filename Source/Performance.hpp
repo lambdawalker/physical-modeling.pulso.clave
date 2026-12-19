@@ -2,7 +2,8 @@ MidiDrag dragFile;
 // Shared editor state. All file operations happen on the UI thread.
 int cell=0,learn=-1,nextMap=0,micDrag=-1,keyHeight=ui::keys.h;
 bool exploded=false,compact=false,recording=false;
-struct Take {double ms;int action,velocity;};
+struct Take {double ms;int action,velocity;Contact point{};};
+std::size_t recorded[maxSlots]{};
 std::vector<Take> take;
 Time::time_point takeStart;
 char midiPath[2200]{};
@@ -16,6 +17,37 @@ template<class Write>void receive(int packed,Write write){
             write(j,clean(j,learnedValue(j,packed%128)));
         }
     }
+}
+pm::midi::Bytes encodeMidi(bool live)const{
+    using Event=pm::midi::TrackEvent;
+    std::vector<Event> events;
+    double scale=a[161]*.008;
+    bool aimed[maxSlots]{};
+    auto add=[&](double t,int action,int v,Contact point={}){
+        int tick=std::max(0,int(t+.5)),note=noteForAction(a,action);
+        if(action<0||action>=phraseBase)return;
+        int ch=action/5;
+        if(point.face){
+            events.push_back({tick,Event::control,102,point.x,ch});
+            events.push_back({tick,Event::control,103,point.y,ch});
+        }else if(aimed[ch])events.push_back({tick,Event::control,121,0,ch});
+        aimed[ch]=point.face;
+        int channel=live?ch:0;
+        events.push_back({tick,Event::note,note,std::max(1,v),channel});
+        events.push_back({tick+48,Event::note,note,0,channel});
+    };
+    int length=0;
+    if(live){
+        for(auto h:take)add(h.ms*scale,h.action,h.velocity,h.point);
+    }else{
+        int steps=16*(a[sequenceMode]==2?int(a[chainLength]):1<<int(a[fillId]));
+        length=steps*240;
+        for(int i=0;i<steps;i++)for(int b=0;b<slots(a);b++){
+            auto s=score(a,i,b,sectionFor(a,i));
+            if(s.velocity)add(i*240+s.ms*scale,b*5+s.art,s.velocity);
+        }
+    }
+    return pm::midi::encodeTrack(std::move(events),a[161],length);
 }
 void saveMidi(bool live){
 #ifdef _WIN32
@@ -32,41 +64,10 @@ void saveMidi(bool live){
     mkdir(dir,0700);
 #endif
     snprintf(midiPath,sizeof midiPath,"%s/%s%d.mid",dir,live?"take":"groove",slot);
-    struct Event{int tick,note,vel;};
-    std::vector<Event> events;
-    double scale=a[161]*.008;
-    auto add=[&](double t,int action,int v){
-        int tick=std::max(0,int(t+.5)),note=noteForAction(a,action);
-        events.push_back({tick,note,std::max(1,v)});events.push_back({tick+48,note,0});
-    };
-    int length=0;
-    if(live){
-        for(auto h:take)add(h.ms*scale,h.action,h.velocity);
-    }else{
-        int steps=16*(a[sequenceMode]==2?int(a[chainLength]):1<<int(a[fillId]));
-        length=steps*240;
-        for(int i=0;i<steps;i++)for(int b=0;b<slots(a);b++){
-            auto s=score(a,i,b,sectionFor(a,i));
-            if(s.velocity)add(i*240+s.ms*scale,b*5+s.art,s.velocity);
-        }
-    }
-    std::sort(events.begin(),events.end(),[](auto x,auto y){return x.tick<y.tick;});
-    using Byte=unsigned char;
-    int tempo=int(60000000./a[161]);
-    std::vector<Byte> track={0,255,81,3,Byte(tempo>>16),Byte(tempo>>8),Byte(tempo)};
-    auto delta=[&](int n){
-        for(int i=21;i>0;i-=7)if(n>>i)track.push_back(128|((n>>i)&127));
-        track.push_back(n&127);
-    };
-    int prev=0;
-    for(auto e:events){
-        delta(e.tick-prev);prev=e.tick;track.push_back(144);track.push_back(e.note);track.push_back(e.vel);
-    }
-    delta(std::max(0,length-prev));track.insert(track.end(),{255,47,0});
-    unsigned n=track.size();
-    Byte header[]={'M','T','h','d',0,0,0,6,0,0,0,1,1,224,'M','T','r','k',Byte(n>>24),Byte(n>>16),Byte(n>>8),Byte(n)};
+    auto bytes=encodeMidi(live);
+    if(bytes.empty())return;
     if(auto f=fopen(midiPath,"wb")){
-        bool ok=fwrite(header,1,sizeof header,f)==sizeof header&&fwrite(track.data(),1,n,f)==n;
+        bool ok=fwrite(bytes.data(),1,bytes.size(),f)==bytes.size();
         if(!fclose(f)&&ok){
             message=live?"Saved take in ~/.madera":"Saved groove in ~/.madera";
             dragFile.start(midiPath);
@@ -86,7 +87,7 @@ template<class Write>bool studioClick(int x,int y,Write write){
         else if(systemRow(3).contains(x,y))keyHeight=keyHeight==keys.h?98:keyHeight==98?80:keys.h;
         else if(systemRow(4).contains(x,y)){
             recording=!recording;
-            if(recording){take.clear();takeStart=Time::now();message="Recording strokes";}
+            if(recording){take.clear();std::fill_n(recorded,maxSlots,0u);takeStart=Time::now();message="Recording strokes";}
             else saveMidi(true);
         }else if(systemRow(5).contains(x,y))saveMidi(false);
         else if(systemRow(6).contains(x,y))compact=true;
