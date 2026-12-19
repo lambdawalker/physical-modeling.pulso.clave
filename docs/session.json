@@ -1,0 +1,22 @@
+{
+  "title": "Find the edge of the wood",
+  "keys": "Q E Q R T",
+  "phrase": "Play the grenadilla pair. Contrast a center strike on Q (60) with the rim on E (62). Repeat the center and play R (63) to hear a damped stroke.",
+  "stop": "Press T (64) to choke the first slot. Keep your velocity steady and try the phrase on a hollow block.",
+  "alt": "Madera editor with a rack of wooden percussion and its keyboard",
+  "steps": [
+    [
+      "Change the grain",
+      "Under Bodies, enable Material and turn Grain while repeating MIDI 60. Keep the selected wood and the striker fixed."
+    ],
+    [
+      "Change the stick",
+      "Hold the body constant and compare two Diameter settings under Contact. Listen to the first click before the block rings."
+    ],
+    [
+      "Test the rack",
+      "Activate a second mounted slot. Compare Sympathetic on and off, with a nonzero rack coupling. Turn off bleed when listening for transfer."
+    ]
+  ],
+  "pairs": "Slots 1–4 use pairs 1–4. Slots 5–13 use pairs 6–14."
+}

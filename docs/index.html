@@ -126,7 +126,8 @@
 <dt>Mount &amp; Texture</dt><dd>Under More, compare the hand, suspension and clamp. Use mounted instruments for stand transfer. Texture adds friction, wear and asymmetry.</dd></dl></section>
 <section id="studio"><h2>Mixing &amp; saving</h2>
 <p><b>Mix</b> sets level, pan and microphone placement. Under More, open Mics for bleed, polarity and delay. Select an environment in Room to hear the room send.</p>
-<table><thead><tr><th>Multi stereo pair</th><th>Source</th></tr></thead><tbody><tr><td>1–4</td><td>Slots 1–4</td></tr><tr><td>5</td><td>Room</td></tr><tr><td>6–14</td><td>Slots 5–13</td></tr></tbody></table>
+<p>In Model + I/O → Outputs, Madera Multi starts in One mix on pair 1. Leave Independent outs on and choose By instrument for the map below. By mic keeps A on the slot pairs and adds B on pairs 15–27. Use Live stage to activate B.</p>
+<table><thead><tr><th>By instrument · stereo pair</th><th>Source</th></tr></thead><tbody><tr><td>1–4</td><td>Slots 1–4</td></tr><tr><td>5</td><td>Room</td></tr><tr><td>6–14</td><td>Slots 5–13</td></tr></tbody></table>
 <p><b>Groove</b> sets tempo and clock. Under More → Steps, copy a preset and edit the 16 eighth notes. Click a selected step again to clear it. Arrange chains up to eight sections. Export MIDI saves a groove and System can record a take.</p>
 <p><b>Library</b> saves eight kits. Save before resetting. Kits, MIDI exports and calibration files live in <code>~/.madera</code> in your home directory.</p>
 <details><summary>Fit a recorded strike</summary><p>Use an isolated PCM WAV with at least 120 ms of tail. Install uv, then run the <a href="@@REPO@@/blob/main/Source/calibrate.py">calibration tool</a> in its directory.</p>
