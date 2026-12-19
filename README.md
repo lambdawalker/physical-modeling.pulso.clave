@@ -41,6 +41,10 @@ The pickup is a reduced acoustic model. It splits each synthesized source into c
 
 Click the small rectangle above a key to edit it without playing it. Scroll to reach any MIDI note from 0 to 127. The color at the tip matches the destination in the instrument selector. Play the key itself to audition the result.
 
+**Edit on the 3D model.** With the key editor open, the amber point marks the saved offset before MIDI movement. The teal area shows the variation shape, radii and angle from **Position**. Click or drag on the assigned shaft or block to move the point without playing a note. Middle-drag to orbit, Shift + middle-drag to pan and scroll to zoom. If the point is hidden, rotate the model to bring it into view. Use **Copy** first to edit just this key.
+
+![A custom execution projected onto the 3D instrument and its square position map](Screenshots/Execution.png)
+
 **Studio** starts with the live controls. **Rock**, **Cha-cha**, **Salsa** and **Timba** each suggest a different fingering for C4–B4 (MIDI 60–71). They are editable maps. You supply the rhythm. Changing an assignment affects only the current layout.
 
 Select a slot, gesture, grip and release. X and Y locate the strike along and around the body. Try **Rock** on E4 and F4 to compare the centers of the first and second slots.

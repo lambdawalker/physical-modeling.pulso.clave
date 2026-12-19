@@ -183,8 +183,9 @@ struct Workshop {
         return false;
     }
     void scene(madera::Pose& camera){
-        shape(camera,bell);
-        camera.count=slots(a);camera.group=rack?group:nullptr;camera.selected=bell;
+        int selected=keyEditor.open()?keyEditor.selection(book()).part:bell;
+        shape(camera,rack?bell:selected);
+        camera.count=slots(a);camera.group=rack?group:nullptr;camera.selected=selected;
         if(!rack)return;
         auto now=Time::now();
         for(int b=0;b<slots(a);b++){
@@ -353,7 +354,7 @@ struct Workshop {
         auto point=[](Contact q){
             return pulso::art::blocks::Target{bool(q.face),q.x/127.f,q.y/127.f};
         };
-        p.preview=point(surfaceMode&&b==bell?targets[b].aim.point:Contact{});
+        p.preview=point(!keyEditor.open()&&surfaceMode&&b==bell?targets[b].aim.point:Contact{});
         float age=std::chrono::duration<float>(Time::now()-hits[b]).count();
         p.impact=point(age<(view==3?2.6f:.85f)?targets[b].last:Contact{});
         p.kind=model.kind;p.aperture=a[gestureId(b,portArea)]*.01f;
@@ -519,7 +520,9 @@ struct Workshop {
                 keyEditor.choose(action<0?key:noteForAction(a,action),action>=0&&action<5*slots(a)?action/5:bell);
                 pointPad.open=false;return true;
             }
-            if(keyEditor.down(x,y,reverse,input,book(),write))return true;
+            bool viewControl=ui::focus.contains(x,y)||ui::resetView.contains(x,y)||
+                ui::mode.contains(x,y)||ui::model.contains(x,y)||ui::vibration.contains(x,y);
+            if(keyEditor.down(x,y,reverse,input,book(),write,viewControl))return true;
         }
         if(picking){
             picking=false;
@@ -773,6 +776,11 @@ struct Workshop {
             g.center(resetView,"Reset view",sand,regular);
         }
         g.fill({28,523,604,1},edge);
+        if(threeD&&keyEditor.open()){
+            keyEditor.legend(g,book(),543);
+            g.text(32,562,"Drag to position   /   MMB orbit   /   Shift + MMB pan   /   Wheel zoom",sand);
+            return;
+        }
         g.text(28,543,threeD?"MMB orbit  /  Shift + MMB pan  /  Ctrl + MMB or wheel zoom":"Click to play  /  Right-click to mute",sand);
         char status[24];
         snprintf(status,sizeof status,"SLOT %d %s",bell+1,a[base()+35]?"MUTED":"ACTIVE");
@@ -808,6 +816,14 @@ struct Workshop {
         }
     }
     void draw(ui::Painter& g,madera::Pose& camera,bool activeNote,bool modelView){
+        if(keyEditor.open()&&modelView&&!picking){
+            keyEditor.project(g,ui::stage,book(),[&](auto& guide,pm::play::Kind kind){
+                madera::Mesh mesh;
+                mesh.capture=true;
+                mesh.build(camera);
+                guide.patches(mesh,kind);
+            });
+        }else keyEditor.guide.clear();
         drawContent(g,camera,activeNote,modelView);
         if(stripVisible())studioPanel.paint(g,micStrip());
     }

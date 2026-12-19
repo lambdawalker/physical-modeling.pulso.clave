@@ -16,6 +16,31 @@ using namespace madera;
 
 int main(){
     SoftwareCanvas display;
+    {
+        Workshop editor;
+        Pose camera;
+        auto write=[&](int i,float v){editor.a[i]=v;};
+        editor.rack=false;
+        editor.keyEditor.choose(60,0);
+        auto book=editor.book();
+        editor.keyEditor.assign(book,{0,0},write);
+        camera.yaw=0;camera.pitch=.25f;
+        display.paint({1120,800},editor,camera,-1,true);
+        auto& guide=editor.keyEditor.guide;
+        assert(guide.visible&&guide.part==0);
+        int x=guide.anchorX,y=guide.anchorY;
+        assert(guide.at(x,y).face==0);
+        assert(editor.click(x,y,true,write));
+        auto hit=guide.at(x+13,y);
+        assert(hit.face==0);
+        assert(editor.keyEditor.move(x+13,y,book,write));
+        auto saved=book.read(book.route(60));
+        assert(saved[pm::play::Face]==0&&saved[pm::play::X]==int(std::lround(hit.x)));
+        assert(saved[pm::play::Y]==int(std::lround(hit.y)));
+        camera.pan.x+=18;
+        display.paint({1344,960},editor,camera,-1,true);
+        assert(guide.visible&&std::abs(guide.anchorX-x-13-18)<3);
+    }
     Workshop w;
     Pose p;
     for(Canvas size:{Canvas{840,600},Canvas{1344,960},Canvas{1491,923}}){
