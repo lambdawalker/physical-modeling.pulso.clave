@@ -4,7 +4,7 @@
 #include "EditorLayout.hpp"
 
 struct Workshop {
-    pm::ui::StudioPanel studioPanel{parameterCount,ui::stage,false,.55f,1.65f};
+    pm::ui::StudioPanel studioPanel{parameterCount,ui::stage,false,.55f,1.65f,pm::model::wood,parameterCount+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots))};
     bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
     pm::ui::MicStrip micStrip()const{
         int i=part(bell,micId),j=base()+32,k=base()+33;

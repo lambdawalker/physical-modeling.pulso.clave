@@ -8,11 +8,18 @@ START_NAMESPACE_DISTRHO
 class Madera final : public Plugin {
     static constexpr unsigned fxCount=pm::dsp::studio::microphone;
     static constexpr unsigned fxStart=parameterCount;
+    static constexpr unsigned modelStart=parameterCount+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots));
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Madera():Plugin(fxStart+fxCount+pm::dsp::studio::extension(maxSlots),0,0){}
+    Madera():Plugin(modelStart+pm::model::count,0,1) {
+        engine.studio.options.setup(pm::model::wood,modelStart,DISTRHO_PLUGIN_NUM_OUTPUTS>2);
+    }
+    void initState(uint32_t,State& state) override{
+        state.key="pulsoIR";state.label="Room impulse WAV";state.hints=kStateIsFilenamePath;
+    }
     void setState(const char* key,const char* value) override{
+        if(!std::strcmp(key,"pulsoIR")){engine.studio.measured.load(value,getSampleRate());return;}
         engine.input.submit(key,value,maxSlots,5);
     }
     const char* getLabel() const override {return "Madera";}
@@ -21,7 +28,7 @@ public:
     uint32_t getVersion() const override {return d_version(1,2,0);}
 #ifdef MADERA_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
-        const char* names[]={"Slot_1","Slot_2","Slot_3","Slot_4","Room","Slot_5","Slot_6","Slot_7","Slot_8","Slot_9","Slot_10","Slot_11","Slot_12","Slot_13"};
+        const char* names[]={"Slot_1","Slot_2","Slot_3","Slot_4","Room","Slot_5","Slot_6","Slot_7","Slot_8","Slot_9","Slot_10","Slot_11","Slot_12","Slot_13","Mic_B_1","Mic_B_2","Mic_B_3","Mic_B_4","Mic_B_5","Mic_B_6","Mic_B_7","Mic_B_8","Mic_B_9","Mic_B_10","Mic_B_11","Mic_B_12","Mic_B_13"};
         g.name=g.symbol=names[i];
     }
     void initAudioPort(bool,uint32_t i,AudioPort& p) override{
@@ -30,6 +37,10 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
+        if(i>=modelStart){
+            auto& control=a;
+#include "vendor/pulso/common/include/pm/dsp/model_parameter.inc"
+        }
         if(i>=fxStart){
             auto& control=a;
             unsigned field=i-fxStart;
@@ -123,20 +134,25 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
+        if(i>=modelStart)return engine.studio.options.v[i-modelStart];
         if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         if(i>=Depths::first)return engine.getParameterValue(i);
         if(i>=total)return i<total+maxSlots?engine.voices[i-total].contact.pack():0;
         return toHost(i,engine.getParameterValue(i));
     }
     void setParameterValue(uint32_t i,float v) override{
+        if(i>=modelStart){if(i<modelStart+pm::model::fields)engine.studio.options.set(i-modelStart,v);return;}
         if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         if(i<total||i>=Depths::first)engine.setParameterValue(i,fromHost(i,v));}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
+        // Preserve the original A/room pair indices. In one-mix mode all
+        // additional buses, including the newly appended B pairs, are silent.
+        for(unsigned ch=2;ch<DISTRHO_PLUGIN_NUM_OUTPUTS;++ch)std::fill_n(out[ch],n,0.f);
         auto& pos=getTimePosition();auto& b=pos.bbt;
         bool valid=b.valid&&b.ticksPerBeat>0;
         engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
-            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==28);
+            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,engine.studio.options.grouped());
         for(int b=0;b<maxSlots;b++)for(unsigned mask=engine.gestureChanges[b];mask;mask&=mask-1){
             int id=gestureId(b,std::countr_zero(mask));
             requestParameterValueChange(id,engine.a[id]);
