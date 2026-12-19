@@ -6,7 +6,7 @@ Madera is a physically modeled clave and block instrument. Build a rack of up to
 
 **Interactive player’s guide** · Open the latest successful [guide build](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/pages.yml) and download `madera-player-guide` under **Artifacts**. Extract and open `Madera-Guide.html` in a browser to play the factory rack, compare all 24 profiles, audition all 208 material pairings and follow the six phrase grids offline.
 
-To build the guide locally, run `scripts/site.sh` with Python 3 and a C++20 compiler. Open `_site/index.html` or the self-contained `Downloads/Madera-Guide.html`. For GitHub Pages, choose **GitHub Actions** in **Settings → Pages** and run **Publish Madera player guide**. Changes to the guide, audio, engine headers and screenshots trigger a fresh build.
+To build the guide locally, run `scripts/site.sh` with `uv` and a C++20 compiler. Open `_site/index.html` or the self-contained `Downloads/Madera-Guide.html`. For GitHub Pages, choose **GitHub Actions** in **Settings → Pages** and run **Publish Madera player guide**. Changes to the guide, audio, engine headers and screenshots trigger a fresh build.
 
 ![Madera with a grenadilla pair, wood block, polymer block and hollow clave](Screenshots/Rack.png)
 
@@ -162,6 +162,8 @@ Each installer lets you choose a VST3 folder. For portable standalone apps on an
 
 ## Install and build
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python tools. Run scripts with `uv run`. The first run can download the interpreter and dependencies declared in each script.
+
 Choose the stereo VST3 for a mixed output or **Madera Multi** in By instrument mode for 13 instrument returns plus a room pair. They have independent IDs from Foundry. Kits, calibrations and MIDI exports live under `~/.madera`.
 
 - **Linux x64** — Extract the standalone archive and run `./Madera` inside the extracted folder with the adjacent SDL2 library. For a user VST3 install, copy both bundles from the Linux VST3 ZIP to `~/.vst3` and rescan. The Debian/Ubuntu installer offers a plug-in directory prompt. The Linux VST3 editor uses Cairo and bgfx and requires SSE4.2.
@@ -170,13 +172,13 @@ Choose the stereo VST3 for a mixed output or **Madera Multi** in By instrument m
 
 For a clean source build, clone recursively or run `git submodule update --init --recursive`. The pinned dependency revisions live in the Git submodules. Follow the tool setup in [the build workflow](.github/workflows/release.yml). On Linux run `Source/standalone/setup.sh` with a fresh DEPS directory, then `scripts/build.sh` and `packaging/linux-windows.sh`. Use the same DEPS directory throughout. The macOS job consumes the universal ZIP and generated editor includes and runs `packaging/macos.sh` with Xcode.
 
-After setup, run `scripts/test.sh` to check notes, controllers, release envelopes, timbres, effects, kit playback, rendering and the reference frequency bands. Run `make -C Source render-test` in a graphical session for the bgfx paths. To regenerate the listening files, run `scripts/demo.sh` after building with Python packages numpy, mido and pedalboard available. The script accepts PYTHON and CXX environment variables.
+After setup, run `scripts/test.sh` to check notes, controllers, release envelopes, timbres, effects, kit playback, rendering and the reference frequency bands. Run `make -C Source render-test` in a graphical session for the bgfx paths. To regenerate the listening files, run `scripts/demo.sh` after building. The script uses uv for NumPy, mido and Pedalboard. Set CXX to select your compiler.
 
 Madera adapts Foundry's MIT-licensed rack, editor, performance and packaging code. The new synthesis model and visual geometry live in [Bodies.hpp](Source/Bodies.hpp), [Timbre.hpp](Source/Timbre.hpp), [Engine.hpp](Source/Engine.hpp) and [the Pulso blocks model](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/blocks.hpp).
 
 ## Verification for 1.0.0
 
-The Linux stereo plug-in was tested with Pedalboard. After generating the demos, run `python3 Source/tools/verify-vst3.py` with an optional bundle path to repeat the comparison. The check uses the host's raw parameter interface. Both workstations and hosts can treat simultaneous MIDI CCs differently. Madera orders each block by sample and applies controllers before notes at the same sample.
+The Linux stereo plug-in was tested with Pedalboard. After generating the demos, run `uv run Source/tools/verify-vst3.py` with an optional bundle path to repeat the comparison. The check uses the host's raw parameter interface. Both workstations and hosts can treat simultaneous MIDI CCs differently. Madera orders each block by sample and applies controllers before notes at the same sample.
 
 | Check | Result |
 | --- | --- |
