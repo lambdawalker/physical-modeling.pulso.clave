@@ -59,6 +59,15 @@ static void positions(){
     }
 }
 int main(){
+    {
+        Madera e;
+        auto r=pm::play::Route{1,0};
+        e.setParameterValue(Executions::first+pm::play::Book::keys+126,r.code());
+        MidiEvent hit{0,3,{144,126,103}};
+        float l[512]{},rr[512]{};float* out[]={l,rr};
+        e.run(nullptr,out,512,&hit,1,48000);
+        assert(e.voices[1].contact.face&&!e.voices[0].contact.face);
+    }
     positions();
     // Check each depth in isolation against a repeated unvaried note.
     for(int variable:variations){

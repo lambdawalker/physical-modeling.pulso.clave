@@ -15,9 +15,8 @@ using namespace pm::ui::theme;
 using pm::ui::profile;
 using pm::ui::profileName;
 using pm::ui::playDial;
-using pm::ui::variationSwitch;
 using pm::ui::rowDial;
-using pm::ui::articulationDial;
+constexpr auto articulationDial=pm::ui::dockChoice();
 using pm::ui::stepDial;
 using Painter=pm::ui::theme::Brush;
 constexpr Rect minusBell{357,15,32,35},plusBell{394,15,32,35};
@@ -32,8 +31,8 @@ constexpr Rect caption{stage.cx()-112,stage.y+stage.h-48,224,32};
 constexpr Rect tabs{16,590,1088,40};
 constexpr Rect tab(int j){return {21+j*135,595,132,30};}
 using pm::ui::Piano;
-constexpr Rect articulation=Piano::articulation,fire=Piano::fire;
-constexpr Rect articulationStep(int i){return Piano::step(i);}
+constexpr Rect articulation=Piano::articulation,fire=pm::ui::dockName;
+constexpr Rect articulationStep(int i){return pm::ui::dockArrow(i);}
 constexpr Rect keyboard=Piano::frame,keys=Piano::area,rail=Piano::rail;
 constexpr Rect side{660,108,444,464},sideAction{956,73,148,26};
 constexpr Rect materialTile(int j){return {672+142*(j%3),122+62*(j/3),136,54};}

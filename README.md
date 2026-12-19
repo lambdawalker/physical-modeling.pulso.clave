@@ -10,13 +10,43 @@ To build the guide locally, run `scripts/site.sh` with Python 3 and a C++20 comp
 
 ![Madera with a grenadilla pair, wood block, polymer block and hollow clave](Screenshots/Rack.png)
 
+## Execution profiles
+
+Click the small rectangle above a key to edit it without playing it. Scroll to reach any MIDI note from 0 to 127. The color at the tip matches the destination in the instrument selector. Play the key itself to audition the result.
+
+**Studio** starts with the live controls. **Rock**, **Cha-cha**, **Salsa** and **Timba** each suggest a different fingering for C4–B4 (MIDI 60–71). They are editable maps. You supply the rhythm. Changing an assignment affects only the current layout.
+
+Select a slot, gesture, grip and release. X and Y locate the strike along and around the body. Try **Rock** on E4 and F4 to compare the centers of the first and second slots.
+
+- Select a destination or execution with the arrows to assign it, or click **Assign** to accept the displayed pair. **Silence** disables a key. **Default** restores that layout's original behavior for the key.
+- Slots 01–08 start with factory executions. Edits affect every key using that execution, even in another layout. **Copy** assigns a free slot from 09–16 to the selected key for independent editing. **Rename** accepts up to 12 printable ASCII characters. Press Enter to save. Click **Reset** twice to restore the shared execution.
+- On **Position**, drag the point or set each coordinate from 0 to 127. Choose an ellipse or rectangle, adjust the two radii independently and rotate the area. Zero fixes an axis before rotation. Both radii at zero disable position variation. Each note adds the channel's signed movement to the offset, then samples within both the area and the playable bounds.
+
+### MIDI input for assigned keys
+
+| Mode | X | Y |
+| --- | --- | --- |
+| Switches (default) | CC102, negative if CC112 ≥ 64 | CC103, negative if CC113 ≥ 64 |
+| Bipolar | CC102 − 64 | CC103 − 64 |
+| Separate | CC102 − CC112 | CC103 − CC113 |
+
+Select the mode on **MIDI input**. It applies to every layout in the instance. CC121 resets movement on that channel. The host saves the maps and profiles with the project. Standalone keeps the mappings with the kit.
+
 ## Editing controls
 
 The top bar shows the full preset name and an abbreviation on each numbered slot. Use the wheel over the slots or click the arrows at the ends to reach all 13. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4. Click the articulation name to hear the selected slot.
 
 Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
 
-The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
+Drag the amber center up or down to change a value. Drag the teal outer ring to change its variation, or click either number to type. At 0% the ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35 to 85. The engine picks a new value for each strike or movement and leaves the knob at its base setting.
+
+The panel left of the piano contains Gesture, Position, Angle and Grip. Switch to Surface for X and Y in place of Position and Angle. Set audition velocity and decay on Play. Edit sequenced velocity and timing on Steps.
+
+### Surface point
+
+Open Surface and drag the amber point beside the piano. Click X or Y to type a coordinate. The arrow opens a larger view with separate sliders for X and Y variation. Click either teal percentage to type it or its badge to assign a controller. Right-click the pad to center it. Right-click a slider to reset that axis.
+
+Choose the ellipse for a rounded area or the rectangle for independent X and Y movement. The teal area stays within the current surface. Set one slider to zero to move along a line, or both to zero to repeat the same target. Press Strike to hear the point. MIDI notes use the incoming coordinates for their channel.
 
 ## First take
 
@@ -30,7 +60,7 @@ Try **African Hollow** with Contact open. Increase Air volume and listen for the
 
 ## Strike surfaces
 
-Click the receiving clave or a block top in 3D. **Surface** opens beside the piano with **X**, **Y**, **Velocity** and **Strike**. Each slot remembers its own aim. Click a number to type an exact value. Right-click **Strike** for a damped hit. Toggle **Surface** again to return to the articulation control. The current gesture stays active.
+Click the receiving clave or a block top in 3D. **Surface** opens beside the piano with **Gesture**, **X**, **Y**, **Grip** and **Strike**. Each slot remembers its own aim. Click a number to type an exact value. Right-click **Strike** for a damped hit. Toggle **Surface** again to return to the articulation control. The current gesture stays active.
 
 | Body | X · CC102 | Y · CC103 |
 |---|---|---|
