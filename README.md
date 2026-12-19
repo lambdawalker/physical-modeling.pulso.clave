@@ -1,5 +1,7 @@
 # Madera
 
+**Download Madera** · [Windows x64 (.exe)](https://lambdawalker.github.io/physical-modeling.pulso/download/Madera/windows/) · [macOS universal (.dmg)](https://lambdawalker.github.io/physical-modeling.pulso/download/Madera/macos/) · [Debian / Ubuntu amd64 (.deb)](https://lambdawalker.github.io/physical-modeling.pulso/download/Madera/linux/)
+
 [Open the Madera guide](https://lambdawalker.github.io/physical-modeling.pulso.clave/) · [All Pulso instruments](https://lambdawalker.github.io/physical-modeling.pulso/)
 
 Madera is a physically modeled clave and block instrument. Build a rack of up to 13 voices from 24 profiles. Strike pairs of sticks, play across a block, change hand pressure while the note rings, or trigger a two-bar phrase.
@@ -150,7 +152,9 @@ All models are approximations. The branded profiles use descriptive references a
 
 ## Download Madera
 
-[Download Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases/latest) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+Starting with **1.4.0**, each release has its own VST3 ID and filename. After a rescan, select **Madera 1.4.0** or **Madera Multi 1.4.0** in your DAW. Keep the previous pair during setup so projects can reopen the plug-ins they used. Choose removal only if you no longer need that pair. Older releases share the original IDs, so keep one unversioned pair for those projects. The standalone app updates in place.
+
+See [all Madera releases](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases) for older versions and portable packages. The release includes `SHA256SUMS` for package verification.
 
 For a development build, sign in to GitHub and open [Build and release Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/release.yml). Choose a successful run on `main`, scroll to **Artifacts**, and download the ZIP for your platform. Extract the ZIP before running the installer.
 

@@ -14,7 +14,7 @@ import numpy as np
 from pedalboard import VST3Plugin
 
 root = Path(__file__).resolve().parents[2]
-path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "bin" / "Madera.vst3"
+path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "bin" / ("Madera-" + (root / "VERSION").read_text().strip() + ".vst3")
 os.chdir(root / "Source")
 instrument = VST3Plugin(str(path))
 

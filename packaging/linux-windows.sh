@@ -14,7 +14,8 @@ root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"
 mkdir -p "$root"/{DEBIAN,usr/lib/madera-claves/vst3,usr/share/doc/madera}
-install -m755 packaging/debian/{config,postinst,postrm} "$root/DEBIAN/"
+install -m755 packaging/debian/config "$root/DEBIAN/"
+sh Source/vendor/pulso/common/tools/build/debian/hooks.sh "$root" Madera madera-claves "$v"
 install -m644 packaging/debian/templates "$root/DEBIAN/"
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: madera-claves
@@ -32,7 +33,7 @@ install -Dm755 Source/standalone/out/Madera "$root/usr/lib/madera-claves/Madera"
 install -Dm644 "$deps/linux/libSDL2-2.0.so" "$root/usr/lib/madera-claves/libSDL2-2.0.so.0"
 ln -s ../lib/madera-claves/Madera "$root/usr/bin/madera"
 install -Dm644 packaging/madera.desktop "$root/usr/share/applications/madera.desktop"
-cp -r bin/{Madera,MaderaMulti}.vst3 "$root/usr/lib/madera-claves/vst3/"
+cp -r bin/{Madera,MaderaMulti}-"$v".vst3 "$root/usr/lib/madera-claves/vst3/"
 cp Source/{fit1.txt,calibrate.py,standalone/PLAY.txt} "$root/usr/share/doc/madera/"
 notices="$root/usr/share/doc/madera/copyright"
 cat Source/standalone/out/Madera.app/Contents/Resources/Notices.txt > "$notices"
@@ -41,4 +42,4 @@ for license in Source/DPF/LICENSE Source/DPF/dgl/src/pugl-upstream/COPYING Sourc
   cat "$license" >> "$notices"
 done
 dpkg-deb --root-owner-group --build "$root" "dist/Madera-${v}-Linux-amd64.deb"
-uv run -m zipfile -c "dist/Madera-$v-Linux-VST3.zip" bin/{Madera,MaderaMulti}.vst3 "$notices" Source/{fit1.txt,calibrate.py,standalone/PLAY.txt}
+uv run -m zipfile -c "dist/Madera-$v-Linux-VST3.zip" bin/{Madera,MaderaMulti}-"$v".vst3 "$notices" Source/{fit1.txt,calibrate.py,standalone/PLAY.txt}
