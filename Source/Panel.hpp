@@ -370,6 +370,8 @@ struct Workshop {
         p.slide=p.lip*(mode==GlancingEdge?1.f:.005f*a[gestureId(b,slideSpeed)]);
         p.bloom=hasBloom(mode);
         p.micDistance=v[32];p.micAngle=v[33];
+        studioPanel.place(p,b,v[33],v[32],p.mic,
+            {size.length/20,size.width/20,size.depth/20},10./scale,1);
         p.heat=unsigned(v[39]);p.hand=v[30];p.wear=v[26];p.scuff=v[22];
         auto ratios=profileRatios(b);
         p.pitchRatio=ratios[0];p.decayRatio=ratios[1];
