@@ -6,11 +6,12 @@
 #include <cstdio>
 START_NAMESPACE_DISTRHO
 class Madera final : public Plugin {
+    static constexpr unsigned fxCount=pm::dsp::studio::microphone;
     static constexpr unsigned fxStart=parameterCount;
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Madera():Plugin(fxStart+pm::dsp::studio::microphone,0,0){}
+    Madera():Plugin(fxStart+fxCount+pm::dsp::studio::extension(maxSlots),0,0){}
     void setState(const char* key,const char* value) override{
         engine.input.submit(key,value,maxSlots,5);
     }
@@ -122,13 +123,13 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
-        if(i>=fxStart)return engine.studio.get(i-fxStart);
+        if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         if(i>=Depths::first)return engine.getParameterValue(i);
         if(i>=total)return i<total+maxSlots?engine.voices[i-total].contact.pack():0;
         return toHost(i,engine.getParameterValue(i));
     }
     void setParameterValue(uint32_t i,float v) override{
-        if(i>=fxStart){engine.studio.set(i-fxStart,v);return;}
+        if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         if(i<total||i>=Depths::first)engine.setParameterValue(i,fromHost(i,v));}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
