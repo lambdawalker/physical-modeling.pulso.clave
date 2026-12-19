@@ -20,7 +20,7 @@ Open **Mic + FX** in the upper left of the viewport. The microphone follows the 
 
 Start at the same distance and angle when comparing models. Turn a knob by dragging vertically or click its number, type a value and press Enter. Use **Bypass FX** to compare processing while keeping the mic and the existing room sound.
 
-Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In Multi, listen to the Room output for the returns. The new controls are available for host automation.
+Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In either split mode, listen to the Room output for the returns. The new controls are available for host automation.
 
 In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pan, and use Ctrl with the middle button or the wheel to zoom. Home resets the view when the editor has keyboard focus. Left and right buttons retain the playing gestures.
 
@@ -146,7 +146,7 @@ All models are approximations. The branded profiles use descriptive references a
 
 ## Download Madera
 
-[Download Madera 1.2.0](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases/tag/v1.2.0) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+[Download Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases/latest) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
 
 For a development build, sign in to GitHub and open [Build and release Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/release.yml). Choose a successful run on `main`, scroll to **Artifacts**, and download the ZIP for your platform. Extract the ZIP before running the installer.
 
@@ -162,7 +162,7 @@ Each installer lets you choose a VST3 folder. For portable standalone apps on an
 
 ## Install and build
 
-Choose the stereo VST3 for a mixed output or **Madera Multi** for 13 instrument returns plus a room pair. They have independent IDs from Foundry. Kits, calibrations and MIDI exports live under `~/.madera`.
+Choose the stereo VST3 for a mixed output or **Madera Multi** in By instrument mode for 13 instrument returns plus a room pair. They have independent IDs from Foundry. Kits, calibrations and MIDI exports live under `~/.madera`.
 
 - **Linux x64** — Extract the standalone archive and run `./Madera` inside the extracted folder with the adjacent SDL2 library. For a user VST3 install, copy both bundles from the Linux VST3 ZIP to `~/.vst3` and rescan. The Debian/Ubuntu installer offers a plug-in directory prompt. The Linux VST3 editor uses Cairo and bgfx and requires SSE4.2.
 - **Windows x64** — Run the Setup executable, choose a scanned VST3 folder, then rescan. The separate portable ZIP contains the standalone and its DLL. Setup is unsigned.
@@ -193,3 +193,11 @@ The virtual test environment used dummy standalone audio. Physical MIDI hardware
 ## Shared Pulso dependencies
 
 After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.
+
+## Modeling and capture
+
+Open **Model + I/O** next to **Mic + FX**. Sympathy starts at 16% on a new rack. Set it to zero for complete isolation or switch off Sympathetic to bypass both sympathy and stand transfer. Use grain and wall settings to vary the wood response. Mount transfer follows the rack coupling.
+
+**Madera Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 5, or **By mic** to add the B capsules on pairs 15–27. The Multi build exposes 27 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
+
+See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).
