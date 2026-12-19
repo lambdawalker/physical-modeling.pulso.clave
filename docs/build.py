@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
 """Bundle the same guide as a static site and a self-contained offline file."""
 from array import array
 from base64 import b64encode

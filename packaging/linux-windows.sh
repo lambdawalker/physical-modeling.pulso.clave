@@ -41,4 +41,4 @@ for license in Source/DPF/LICENSE Source/DPF/dgl/src/pugl-upstream/COPYING Sourc
   cat "$license" >> "$notices"
 done
 dpkg-deb --root-owner-group --build "$root" "dist/Madera-${v}-Linux-amd64.deb"
-python3 -m zipfile -c "dist/Madera-$v-Linux-VST3.zip" bin/{Madera,MaderaMulti}.vst3 "$notices" Source/{fit1.txt,calibrate.py,standalone/PLAY.txt}
+uv run -m zipfile -c "dist/Madera-$v-Linux-VST3.zip" bin/{Madera,MaderaMulti}.vst3 "$notices" Source/{fit1.txt,calibrate.py,standalone/PLAY.txt}

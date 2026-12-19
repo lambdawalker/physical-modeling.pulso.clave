@@ -129,8 +129,8 @@
 <table><thead><tr><th>Multi stereo pair</th><th>Source</th></tr></thead><tbody><tr><td>1–4</td><td>Slots 1–4</td></tr><tr><td>5</td><td>Room</td></tr><tr><td>6–14</td><td>Slots 5–13</td></tr></tbody></table>
 <p><b>Groove</b> sets tempo and clock. Under More → Steps, copy a preset and edit the 16 eighth notes. Click a selected step again to clear it. Arrange chains up to eight sections. Export MIDI saves a groove and System can record a take.</p>
 <p><b>Library</b> saves eight kits. Save before resetting. Kits, MIDI exports and calibration files live in <code>~/.madera</code> in your home directory.</p>
-<details><summary>Fit a recorded strike</summary><p>Use an isolated PCM WAV with at least 120 ms of tail. Install Python and NumPy, then run the <a href="@@REPO@@/blob/main/Source/calibrate.py">calibration tool</a> in its directory.</p>
-<pre>python3 calibrate.py hard.wav --soft gentle.wav --slot 1</pre>
+<details><summary>Fit a recorded strike</summary><p>Use an isolated PCM WAV with at least 120 ms of tail. Install uv, then run the <a href="@@REPO@@/blob/main/Source/calibrate.py">calibration tool</a> in its directory.</p>
+<pre>uv run calibrate.py hard.wav --soft gentle.wav --slot 1</pre>
 <p>Import <code>fit1.txt</code> in Library for slot 1. Enable the shared eight-mode fit per instrument on Groove. Library restores factory modes.</p></details></section>
 <section id="help"><h2>Troubleshooting</h2>
 <details><summary>Why is my instrument silent?</summary><p>Try MIDI 60 with slot 1 active. Release the pedal, turn down Grip and check Output. With Multi, route the first stereo return. If a letter shortcut fails in a host, use MIDI or click the piano.</p></details>
