@@ -203,6 +203,14 @@ static void checkSurfaces(){
     auto point=w.targets[0].aim.point;
     w.contact(2,point);
     assert(w.take.size()==1&&w.take[0].point==point);
+    w.take.push_back({100,10,92,{}});
+    auto bytes=w.encodeMidi(true);
+    // Coordinate messages must precede the note on the correct channel.
+    unsigned char first[]={0xb2,102,point.x,0,0xb2,103,point.y,0,0x92,70,108};
+    unsigned char next[]={0xb2,121,0,0,0x92,70,92};
+    auto pos=std::search(bytes.begin(),bytes.end(),std::begin(first),std::end(first));
+    assert(pos!=bytes.end()&&std::search(pos,bytes.end(),std::begin(next),std::end(next))!=bytes.end());
+    assert(!w.encodeMidi(false).empty());
 }
 
 int main(){
