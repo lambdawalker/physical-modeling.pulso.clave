@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
+#include "vendor/pulso/common/include/pm/ui/strike_pad.hpp"
 #include <vector>
 #ifdef MADERA_PORTABLE_UI
 #include "Art.hpp"
@@ -100,7 +101,13 @@ class Editor final : public UI {
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
-        if(i>=total)return;
+        if(i>=total){
+            if(i<total+maxSlots&&std::isfinite(v)){
+                wk.contact(i-total,Workshop::Contact::unpack(unsigned(std::clamp(std::round(v),0.f,16384.f))));
+                dirty=true;
+            }
+            return;
+        }
         if(discrete(i))v=clean(i,fromHost(i,v));
         if(wk.a[i]==v)return;
         wk.a[i]=v;
@@ -147,6 +154,13 @@ class Editor final : public UI {
         swing(pose,0,strength,index==1||index==3,index==4);
         start=Clock::now();dirty=true;repaint();
     }
+    void playPoint(){
+        char value[64];wk.pending.encode(value);
+        values=wk.values();wk.sendTouch=false;
+        setState("surfaceStrike",value);
+        wk.announce(wk.bell*5+wk.pending.art);
+        animate(wk.pending.art,wk.pending.velocity);
+    }
     void play(int index){
         int velocity=index==1?82:112;
         wk.announce(wk.bell*5+index);
@@ -172,7 +186,7 @@ class Editor final : public UI {
         if(focus)return;
         if(knob>=0)editParameter(knob,false);
         if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
-        knob=wk.micDrag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
+        wk.pad.drag=knob=wk.micDrag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
@@ -191,6 +205,7 @@ class Editor final : public UI {
     }
     int lastCC=0;
     void uiIdle() override {
+        std::fill_n(wk.recorded,maxSlots,0u);
         wk.dragFile.poll();
         if(lastCC!=int(wk.a[ccMeter])){
             lastCC=int(wk.a[ccMeter]);wk.receive(lastCC,[&](int i,float v){
@@ -215,23 +230,9 @@ class Editor final : public UI {
         float v=wk.turned(knob,y);
         wk.a[knob]=v;preview();setParameterValue(knob,v);repaint();
     }
-    // Pick the nearest projected triangle.
     int pick(int x,int y){
-        Mesh mesh;mesh.build(pose);
-        float best=1;int hit=-1;
-        for(unsigned i=0;i<mesh.triangles.size();i+=3){
-            auto a=mesh.triangles[i],b=mesh.triangles[i+1],c=mesh.triangles[i+2];
-            float dx=x-ui::stage.cx()-a.x,dy=ui::stage.cy()-y-a.y;
-            float det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-            if(fabsf(det)<.001f)continue;
-            float u=(dx*(c.y-a.y)-dy*(c.x-a.x))/det;
-            float v=(dy*(b.x-a.x)-dx*(b.y-a.y))/det;
-            float depth=a.z+u*(b.z-a.z)+v*(c.z-a.z);
-            if(u<0||v<0||u+v>1||depth>=best)continue;
-            best=depth;
-            hit=mesh.articulation(i);
-        }
-        return hit;
+        Mesh mesh;wk.scene(pose);mesh.capture=true;mesh.build(pose);
+        return pm::ui::pick(mesh,float(x-ui::stage.cx()),float(ui::stage.cy()-y));
     }
     bool onMouse(const MouseEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
@@ -240,6 +241,7 @@ class Editor final : public UI {
             wk.a[i]=v;editParameter(i,true);setParameterValue(i,toHost(i,v));editParameter(i,false);
         };
         if(!e.press){
+            wk.pad.drag=-1;
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
                 if(n>=0)playKey(n);
@@ -251,17 +253,12 @@ class Editor final : public UI {
             }
             if(knob>=0){editParameter(knob,false);knob=-1;}
             if(dragging&&!rotated&&ui::stage.contains(x,y)){
-                int hit=pick(x,y);
-                if(hit>=0&&hit<phraseBase){
-                    if(wk.rack){
-                        wk.bell=hit/5;wk.clampSelection();hit%=5;values=wk.values();active=-1;preview();
-                    }
-                    play(e.button==3?(hit==0?3:1):hit);
-                }
+                if(wk.tap(pose,x,y,e.button==3))playPoint();
             }
             dragging=false;return true;
         }
         if(wk.click(x,y,threeD,write,e.button==3)){
+            if(wk.sendTouch){playPoint();return true;}
             values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
             preview();repaint();return true;
         }
@@ -309,6 +306,9 @@ class Editor final : public UI {
                 setParameterValue(i,wk.a[i]);
             }
             downX=x;downY=y;dirty=true;repaint();return true;
+        }
+        if(wk.pad.drag>=0){
+            wk.pad.move(y,wk.targets);dirty=true;repaint();return true;
         }
         if(wk.movePiano(x)){repaint();return true;}
         if(wk.hover(x,y))repaint();

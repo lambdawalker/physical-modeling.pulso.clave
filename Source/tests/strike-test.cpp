@@ -30,7 +30,36 @@ static double energy(int from,int to){
     for(int i=from;i<to;i++)sum+=left[i]*left[i];
     return sum;
 }
+static void positions(){
+    auto bounce=[](int profile,unsigned char x,unsigned char y,int channel=0,int reset=0){
+        Madera v;
+        v.setParameterValue(6,profile);
+        v.activate();
+        MidiEvent events[]={{0,3,{176,102,x}},{0,3,{176,103,y}},
+            {0,3,{176,(unsigned char)reset,0}},
+            {12,3,{(unsigned char)(144+channel),60,104}},{25,3,{176,102,90}}};
+        float* stereo[]={left,right};
+        v.run(nullptr,stereo,4096,events,5);
+        auto p=v.voices[0].contact;
+        if(channel||reset)assert(!p.face);
+        else assert(p.face&&p.x==x&&p.y==y);
+        for(int i=0;i<4096;i++)assert(std::isfinite(left[i]));
+        assert(energy(12,4096)>0);
+        return std::vector<float>(left,left+4096);
+    };
+    for(int b=0;b<bellCount;b++){
+        auto a=bounce(b,38,70);
+        assert(a!=bounce(b,65,70));
+        assert(a!=bounce(b,38,105));
+        assert(bounce(b,63,30,1)==bounce(b,17,80,0,121));
+        if(rod(bells[b].kind)){
+            auto seam=bounce(b,50,0),other=bounce(b,50,127);
+            for(int i=0;i<4096;i++)assert(std::abs(seam[i]-other[i])<.00001f);
+        }
+    }
+}
 int main(){
+    positions();
     // Check each depth in isolation against a repeated unvaried note.
     for(int variable:variations){
         Madera v;

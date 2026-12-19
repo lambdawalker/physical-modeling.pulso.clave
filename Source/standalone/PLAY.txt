@@ -136,6 +136,16 @@ bleed, polarity and phase delay. Turn on an environment in More > Room to
 hear the room send. Madera Multi exposes 14 stereo pairs. Pairs 1-4 carry
 the first four slots, pair 5 carries the room, pairs 6-14 carry slots 5-13.
 
+STRIKE SURFACES
+
+Click the receiving shaft or a block top in 3D, or choose Surface, then
+set X, Y and Velocity and press Strike. Right-click for a damped hit.
+X runs left to right. Y wraps around the shaft (top near 64, underside
+at 0 and 127) or crosses a block top from near to far. The end caps,
+bevels and bore do not play. Surface again restores the gesture dial.
+CC102 and CC103 aim the next note on the same MIDI channel. CC20 or
+CC121 clears the point. Live MIDI takes include these coordinates.
+
 RACK AND EDITOR
 
 Drag empty space to rotate and scroll to zoom. Click instruments to play.

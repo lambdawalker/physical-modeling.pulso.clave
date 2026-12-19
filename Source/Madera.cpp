@@ -9,7 +9,10 @@ class Madera final : public Plugin {
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Madera():Plugin(total,0,0){}
+    Madera():Plugin(total+maxSlots,0,0){}
+    void setState(const char* key,const char* value) override{
+        engine.input.submit(key,value,maxSlots,5);
+    }
     const char* getLabel() const override {return "Madera";}
     const char* getMaker() const override {return "Madera";}
     const char* getLicense() const override {return "MIT";}
@@ -25,6 +28,14 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
+        // Append output-only meters outside the saved kit and gesture indices.
+        if(i>=total){
+            char label[40];snprintf(label,sizeof label,"contact_%u",i-total+1);
+            a.name=a.symbol=label;
+            a.hints=kParameterIsOutput|kParameterIsHidden;
+            a.ranges.min=a.ranges.def=0;a.ranges.max=16384;
+            return;
+        }
         auto k=spec(i);
         char name[80],symbol[80];
         if(i>=gestureStart){
@@ -80,8 +91,11 @@ public:
             for(int j=0;j<bellCount;j++){items[j].value=bellOrder[j];items[j].label=bells[bellOrder[j]].name;}
         }
     }
-    float getParameterValue(uint32_t i) const override{return toHost(i,engine.getParameterValue(i));}
-    void setParameterValue(uint32_t i,float v) override{engine.setParameterValue(i,fromHost(i,v));}
+    float getParameterValue(uint32_t i) const override{
+        if(i>=total)return i<total+maxSlots?engine.voices[i-total].contact.pack():0;
+        return toHost(i,engine.getParameterValue(i));
+    }
+    void setParameterValue(uint32_t i,float v) override{if(i<total)engine.setParameterValue(i,fromHost(i,v));}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
         auto& pos=getTimePosition();auto& b=pos.bbt;

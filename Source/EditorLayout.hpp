@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
+#include "vendor/pulso/common/include/pm/ui/strike_pad.hpp"
 
 using Canvas = pm::ui::Canvas<1120, 800>;
 namespace ui {
@@ -24,6 +25,7 @@ constexpr Rect gestureTab(int i){return i==0?Rect{158,90,101,31}:Rect{264+79*(i-
 constexpr Rect gestureSelect{902,73,202,27};
 constexpr Rect viewport{16,73,628,499},stage{28,135,madera::W,madera::H};
 constexpr Rect model{32,90,35,31},vibration{71,90,35,31},mode{110,90,35,31};
+constexpr Rect surfaceButton{517,531,115,31};
 constexpr Rect focus{430,93,106,25},resetView{544,93,88,25};
 constexpr Rect flatPad(int i){return {stage.x+308*i,stage.y,296,stage.h};}
 constexpr Rect caption{stage.cx()-112,stage.y+stage.h-48,224,32};
