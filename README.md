@@ -196,7 +196,7 @@ After cloning or pulling, run `git submodule update --init --recursive` from thi
 
 ## Modeling and capture
 
-Open **Model + I/O** next to **Mic + FX**. Use grain and wall settings to vary the wood response. Mount transfer follows the rack coupling.
+Open **Model + I/O** next to **Mic + FX**. Sympathy starts at 16% on a new rack. Set it to zero for complete isolation or switch off Sympathetic to bypass both sympathy and stand transfer. Use grain and wall settings to vary the wood response. Mount transfer follows the rack coupling.
 
 **Madera Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 5, or **By mic** to add the B capsules on pairs 15–27. The Multi build exposes 27 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
 
