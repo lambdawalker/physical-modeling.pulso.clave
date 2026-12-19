@@ -6,10 +6,11 @@
 #include <cstdio>
 START_NAMESPACE_DISTRHO
 class Madera final : public Plugin {
+    static constexpr unsigned fxStart=parameterCount;
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Madera():Plugin(parameterCount,0,0){}
+    Madera():Plugin(fxStart+pm::dsp::studio::microphone,0,0){}
     void setState(const char* key,const char* value) override{
         engine.input.submit(key,value,maxSlots,5);
     }
@@ -28,6 +29,12 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
+        if(i>=fxStart){
+            auto& control=a;
+            unsigned field=i-fxStart;
+#include "vendor/pulso/common/include/pm/dsp/studio_parameter.inc"
+            return;
+        }
         // Append output-only meters outside the saved kit and gesture indices.
         auto& executionParam=a;
 #include "vendor/pulso/common/include/pm/play/parameter.inc"
@@ -115,11 +122,14 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
+        if(i>=fxStart)return engine.studio.get(i-fxStart);
         if(i>=Depths::first)return engine.getParameterValue(i);
         if(i>=total)return i<total+maxSlots?engine.voices[i-total].contact.pack():0;
         return toHost(i,engine.getParameterValue(i));
     }
-    void setParameterValue(uint32_t i,float v) override{if(i<total||i>=Depths::first)engine.setParameterValue(i,fromHost(i,v));}
+    void setParameterValue(uint32_t i,float v) override{
+        if(i>=fxStart){engine.studio.set(i-fxStart,v);return;}
+        if(i<total||i>=Depths::first)engine.setParameterValue(i,fromHost(i,v));}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
         auto& pos=getTimePosition();auto& b=pos.bbt;

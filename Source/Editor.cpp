@@ -1,6 +1,7 @@
 #include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include "vendor/pulso/common/include/pm/ui/strike_pad.hpp"
 #include <vector>
@@ -101,7 +102,22 @@ class Editor final : public UI {
     int active=-1,knob=-1,downX=0,downY=0;
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
+
+    int studioEdit=-1;
+    void endStudio(){
+        if(studioEdit>=0)editParameter(studioEdit,false);
+        studioEdit=-1;
+    }
+    void writeStudio(int i,float v){
+        if(studioEdit!=i){endStudio();editParameter(i,true);studioEdit=i;}
+        parameterChanged(i,v);setParameterValue(i,v);
+        if(wk.studioPanel.drag<0)endStudio();
+    }
     void parameterChanged(uint32_t i,float v) override {
+        if(i>=parameterCount){
+            wk.studioPanel.values.set(i-parameterCount,v);
+            dirty=true;repaint();return;
+        }
         if(i>=Depths::first){
             if(i<parameterCount){wk.a[i]=i>=Executions::first?Executions::clean(i,v):v;dirty=true;repaint();}
             return;
@@ -198,6 +214,7 @@ class Editor final : public UI {
     }
     bool held[71]{};
     void uiFocus(bool focus,CrossingMode) override {
+        if(!focus){endStudio();wk.studioPanel.blur();}
         if(focus)return;
         if(knob>=0)editParameter(knob,false);
         if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
@@ -206,6 +223,13 @@ class Editor final : public UI {
         wk.input.cancel();dirty=true;
     }
     bool onKeyboard(const KeyboardEvent& e) override {
+        if(e.press&&!wk.input.active()&&wk.stripVisible()&&
+           !(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))&&
+           wk.studioPanel.key(pose,threeD,e.key==kKeyHome,
+               pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),
+               [this](int i,float v){writeStudio(i,v);})){
+            dirty=true;repaint();return true;
+        }
         if(wk.input.active()&&e.press){
             if(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))return false;
             wk.type(pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),[this](int i,float v){commit(i,v);});
@@ -251,6 +275,13 @@ class Editor final : public UI {
     }
     bool onMouse(const MouseEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.studioPanel.mouse(wk.micStrip(),wk.stripVisible(),threeD,x,y,e.press,
+                           e.button==kMouseButtonMiddle,e.mod&kModifierShift,e.mod&kModifierControl,
+                           [this](int i,float v){writeStudio(i,v);})){
+            if(e.press)wk.input.cancel();
+            else endStudio();
+            dirty=true;repaint();return true;
+        }
         auto write=[&](int i,float v){
             if(wk.a[i]==v)return;
             wk.a[i]=v;editParameter(i,true);setParameterValue(i,toHost(i,v));editParameter(i,false);
@@ -269,11 +300,11 @@ class Editor final : public UI {
             }
             if(knob>=0){editParameter(knob,false);knob=-1;}
             if(dragging&&!rotated&&ui::stage.contains(x,y)){
-                if(wk.tap(pose,x,y,e.button==3))playPoint();
+                if(wk.tap(pose,x,y,e.button==kMouseButtonRight))playPoint();
             }
             dragging=false;return true;
         }
-        if(wk.click(x,y,threeD,write,e.button==3)){
+        if(wk.click(x,y,threeD,write,e.button==kMouseButtonRight)){
             if(wk.sendTouch){playPoint();return true;}
             values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
             preview();repaint();return true;
@@ -296,7 +327,7 @@ class Editor final : public UI {
             preview();dirty=true;repaint();return true;
         }
         if(!threeD){
-            int pad=wk.flatPad(x,y,e.button==3);
+            int pad=wk.flatPad(x,y,e.button==kMouseButtonRight);
             if(pad>=0)play(pad);
             return pad>=0;
         }
@@ -316,6 +347,9 @@ class Editor final : public UI {
     }
     bool onMotion(const MotionEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.studioPanel.move(pose,x,y,[this](int i,float v){writeStudio(i,v);})){
+            dirty=true;repaint();return true;
+        }
         if(wk.keyEditor.move(x,y,wk.book(),[&](int i,float v){commit(i,v);})){dirty=true;repaint();return true;}
         if(wk.pointPad.drag>=0){
             wk.editPoint(x,y,false,false,[&](int i,float v){commit(i,v);});
