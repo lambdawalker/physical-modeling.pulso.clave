@@ -4,7 +4,7 @@ Madera is a physically modeled clave and block instrument. Build a rack of up to
 
 [Download Madera](#download-madera) · [Play the four-bar demo](Demos/Son-Rumba.wav) · [Get its MIDI notes](Demos/Son-Rumba.mid) · [Compare all 24 voices](Demos/Profiles.wav) · [Text guide](Source/standalone/PLAY.txt)
 
-**Interactive player’s guide** · Open the latest successful [guide build](https://github.com/lambdawalker/physical-modeling.clave/actions/workflows/pages.yml) and download `madera-player-guide` under **Artifacts**. Extract and open `Madera-Guide.html` in a browser to play the factory rack, compare all 24 profiles, audition all 208 material pairings and follow the six phrase grids offline.
+**Interactive player’s guide** · Open the latest successful [guide build](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/pages.yml) and download `madera-player-guide` under **Artifacts**. Extract and open `Madera-Guide.html` in a browser to play the factory rack, compare all 24 profiles, audition all 208 material pairings and follow the six phrase grids offline.
 
 To build the guide locally, run `scripts/site.sh` with Python 3 and a C++20 compiler. Open `_site/index.html` or the self-contained `Downloads/Madera-Guide.html`. For GitHub Pages, choose **GitHub Actions** in **Settings → Pages** and run **Publish Madera player guide**. Changes to the guide, audio, engine headers and screenshots trigger a fresh build.
 
@@ -146,7 +146,9 @@ All models are approximations. The branded profiles use descriptive references a
 
 ## Download Madera
 
-For the latest build, sign in to GitHub and open [Build and release Madera](https://github.com/lambdawalker/physical-modeling.clave/actions/workflows/release.yml). Choose a successful run on `main`, scroll to **Artifacts**, and download the ZIP for your platform. Extract the ZIP before running the installer.
+[Download Madera 1.2.0](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases/tag/v1.2.0) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+
+For a development build, sign in to GitHub and open [Build and release Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/release.yml). Choose a successful run on `main`, scroll to **Artifacts**, and download the ZIP for your platform. Extract the ZIP before running the installer.
 
 | Platform | GitHub Actions artifact | Installer |
 | --- | --- | --- |
@@ -156,7 +158,7 @@ For the latest build, sign in to GitHub and open [Build and release Madera](http
 
 Each installer lets you choose a VST3 folder. For portable standalone apps on any platform, use `madera-packages`. It also contains a Linux VST3 ZIP.
 
-[GitHub Releases](https://github.com/lambdawalker/physical-modeling.clave/releases) lists versioned downloads and SHA256SUMS once a maintainer pushes a matching version tag, such as `v1.0.0`. Builds on `main` produce Actions artifacts.
+[GitHub Releases](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases) lists versioned downloads and SHA256SUMS once a maintainer pushes a matching version tag, such as `v1.0.0`. Builds on `main` produce Actions artifacts.
 
 ## Install and build
 
@@ -184,7 +186,7 @@ The Linux stereo plug-in was tested with Pedalboard. After generating the demos,
 | Graphics | Standalone and VST3 resized under X11. The offscreen renderer handled 20 views and 13 simultaneous rack impacts |
 | Coexistence | Foundry and Madera both loaded and rendered in the same host process |
 | Linux packaging | Standalone smoke test and both VST3 factories passed from extracted archives and both VST3s loaded from the Debian payload |
-| Other targets | The [GitHub Actions build](https://github.com/lambdawalker/physical-modeling.clave/actions/runs/50245470964) installed both VST3s into custom folders, loaded their factories and ran the standalone audio smoke test on Windows and macOS. Windows uninstall also passed. |
+| Other targets | The [GitHub Actions build](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/runs/50245470964) installed both VST3s into custom folders, loaded their factories and ran the standalone audio smoke test on Windows and macOS. Windows uninstall also passed. |
 
 The virtual test environment used dummy standalone audio. Physical MIDI hardware and live audio latency were not tested. DPF printed activation and teardown warnings during Pedalboard's plug-in resets. The audio comparisons completed.
 
