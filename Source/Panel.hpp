@@ -134,6 +134,20 @@ struct Workshop {
         g.center(pm::ui::dockLabel(0),"Gesture",ui::paper);
         pm::ui::dockChoice().paint(g,input,id,a[id],0,6,{},controller(id));
     }
+    pm::ui::PianoLabel pianoLabel(int j)const{
+        const auto layout=keyboardLayout();
+        auto now=Time::now();
+        constexpr const char* codes[]={"C","DR","R","DC","X"};
+        int n=layout.action(j);
+        if(n<0)return {j,0,nullptr,false,true};
+        bool phrase=n>=phraseBase,unused=!phrase&&n>=slots(a)*5;
+        bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:
+                        std::chrono::duration<float>(now-played[n]).count()<.19f;
+        int index=phrase?20+n-phraseBase:n-bank()*5;
+        char key=unused?'+':phrase||(index>=0&&index<20)?letters[index]:0;
+        return {noteForAction(a,n),key,phrase||unused?nullptr:codes[n%5],
+                phrase,unused,lit,!phrase&&n/5==bell,phrase?-1:n/5};
+    }
     void piano(ui::Painter& g)const{
         using namespace ui;
         if(surfaceMode){
@@ -153,20 +167,8 @@ struct Workshop {
                 pm::ui::dockDial(j,true).paint(g,input,v,a[v],0,100,{"%"});
             }
         }
-        auto now=Time::now();
         auto layout=keyboardLayout();
-        layout.paint(g,[&](int j)->pm::ui::PianoLabel{
-            constexpr const char* codes[]={"C","DR","R","DC","X"};
-            int n=layout.action(j);
-            if(n<0)return {j,0,nullptr,false,true};
-            bool phrase=n>=phraseBase,unused=!phrase&&n>=slots(a)*5;
-            bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:
-                            std::chrono::duration<float>(now-played[n]).count()<.19f;
-            int index=phrase?20+n-phraseBase:n-bank()*5;
-            char key=unused?'+':phrase||(index>=0&&index<20)?letters[index]:0;
-            return {noteForAction(a,n),key,phrase||unused?nullptr:codes[n%5],
-                    phrase,unused,lit,!phrase&&n/5==bell,phrase?-1:n/5};
-        },book(),keyEditor.note,bell);
+        layout.paint(g,[&](int j){return pianoLabel(j);},book(),keyEditor.note,bell);
     }
     void strike(int b,unsigned code){
         if(recording&&code){
