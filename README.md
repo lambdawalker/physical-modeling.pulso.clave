@@ -6,6 +6,8 @@
 
 Madera is a physically modeled clave and block instrument. Build a rack of up to 13 voices from 24 profiles. Strike pairs of sticks, play across a block, change hand pressure while the note rings, or trigger a two-bar phrase.
 
+[Physical execution profiles and compatibility](docs/Execution.md) describe per-key impact, motion and supporting-hand controls, isolated draft audition, and the shared native/HTML editor. Techniques now resolve from those physical inputs; saved legacy IDs remain reserved.
+
 [Download Madera](#download-madera) · [Play the four-bar demo](Demos/Son-Rumba.wav) · [Get its MIDI notes](Demos/Son-Rumba.mid) · [Compare all 24 voices](Demos/Profiles.wav) · [Text guide](Source/standalone/PLAY.txt)
 
 **Interactive player’s guide** · Open the latest successful [guide build](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/pages.yml) and download `madera-player-guide` under **Artifacts**. Extract and open `Madera-Guide.html` in a browser to play the factory rack, compare all 24 profiles, audition all 208 material pairings and follow the six phrase grids offline.
@@ -237,3 +239,4 @@ For the browser build, activate Emscripten 4.0.22 and run `scripts/web.sh --sdk 
 After the Pages workflow deploys this revision, [play Madera in your browser](https://lambdawalker.github.io/physical-modeling.pulso.clave/play/).
 
 The HTML editor follows the native concentric-knob and piano design, with separate CC assignments and a visible Web MIDI input selector. Hover the piano or 3D scene to use computer-keyboard shortcuts. In both the VST and web editors, hold Shift when starting a drag on the inner knob to adjust its outer variation ring.
+

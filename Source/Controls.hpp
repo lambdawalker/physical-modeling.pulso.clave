@@ -21,7 +21,7 @@ constexpr Control controls[] = {
     {"Angle variation","angle_var","%",0,100,35},
     {"Grip variation","grip_var","%",0,100,0},
     {"Output variation","output_var","%",0,100,0},{},{},
-    {"Stick material","stick_material","",0,strikerCount-1,0},
+    {"Stick material preset","stick_material","",0,strikerCount-1,0},
     {"Weight","weight","g",25,120,60},
     {"Diameter","diameter","mm",12,32,20},
     {"Rebound","rebound","%",0,100,0},
@@ -210,3 +210,4 @@ inline float learnedValue(int i,int value){
 // Factory performance CCs. MIDI channel n controls rack position n.
 struct PerformanceCC {int number,field;};
 constexpr PerformanceCC performanceCCs[]={{20,3},{21,9},{1,8}};
+

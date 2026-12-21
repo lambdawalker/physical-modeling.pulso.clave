@@ -70,7 +70,7 @@ int main(int argc,char** argv){
     synth.setParameterValue(21,80);synth.activate();block(512,&hit);
     unsigned code=synth.getParameterValue(5);
     for(int i=0;i<5;i++)block(512);
-    assert(code!=synth.getParameterValue(5));
+    assert(code==synth.getParameterValue(5)); // Retired rebound amount cannot schedule a hit.
     synth.setParameterValue(21,0);
     synth.setParameterValue(162,2);synth.activate();
     assert(block(512,nullptr,120,0,false)==0);
@@ -97,3 +97,4 @@ int main(int argc,char** argv){
         }
     }
 }
+

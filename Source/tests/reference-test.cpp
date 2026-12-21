@@ -8,7 +8,11 @@ using Audio=std::array<float,14400>;
 static Audio play(int id,double rate,int block,int note=60){
     auto e=std::make_unique<Engine>();
     for(int i:variations)e->setParameterValue(i,0);
-    e->setParameterValue(6,id);e->activate();
+    e->setParameterValue(6,id);
+    // Probe away from flexural nodes; this checks resonances, not a named stroke.
+    for(int f=0;f<maderaexec::Fields;f++)e->setParameterValue(maderaexec::id(0,f),maderaexec::specs[f].initial+1);
+    e->setParameterValue(maderaexec::id(0,maderaexec::X),51);e->setParameterValue(maderaexec::id(0,maderaexec::Y),65);
+    e->setParameterValue(maderaexec::id(0,maderaexec::XVar),1);e->setParameterValue(maderaexec::id(0,maderaexec::YVar),1);e->activate();
     Audio l{},r{};
     MidiEvent hit{0,3,{144,(unsigned char)note,110}};
     for(int f=0;f<int(l.size());f+=block){
@@ -62,3 +66,4 @@ int main(){
     }
     std::puts("Distinct profiles, sample rates, block sizes and reference bands passed");
 }
+
