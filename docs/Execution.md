@@ -10,11 +10,11 @@ Ctrl-click a piano key or hold it on a touch screen. The native and HTML editors
 | --- | --- |
 | Execution profile | Length and around/across impact coordinates; rotated ellipse or rectangle variation; MIDI or fixed velocity and variation; impact angle and variation; tip, shoulder or shaft contact; tangential speed and direction; follow-through acceleration; withdrawal acceleration and onset |
 | Execution profile | Supporting-hand pressure, area and position; closing delay, duration and curve; release delay, duration, remaining pressure and curve; press without impact |
-| Instrument slot | Body geometry, material, tuning, damping, support mount, edge radius and cavity geometry; striker material, mass, diameter, effective hardness, flex and friction |
+| Instrument slot | Body geometry, material, tuning, damping, support mount, edge radius and air-resonator geometry (cup, bore or slot); striker material, mass, diameter, effective hardness, flex and friction |
 | Instrument slot | Tuning, decay, hardness, output, flex and friction variation, shown on the outer ring of their shared control |
 | Recording | Microphone placement, polar pattern and capsule model, two paths, alignment, polarity, delay and output mix; Studio room, EQ, compression, reverb and echo |
 
-For a clave, length runs along the rod and around runs around its circumference. For a block, the same chart runs along and across its striking surface. Supporting-hand coordinates control spatial modal damping. They do not add a second strike. Cavity settings belong to hollow bodies; they do not simulate a hand-size or palm-opening switch.
+For a clave, length runs along the rod and around runs around its circumference. For a block, the same chart runs along and across its striking surface. Supporting-hand coordinates control spatial modal damping. They do not add a second strike. The two air-resonance poles represent the supporting-hand cup around a solid clave, a bore, or a block slot. Shared Port opening and Cavity volume describe that resonator geometry; the profile’s support-contact area and pressure describe damping where the hand touches wood.
 
 Impact velocity and angle determine normal contact energy and compression. Tangential movement follows the body chart; finite stick diameter and body-edge geometry determine edge overlap. Stick material also affects the striker's own modes. Its selection supplies an editable effective-hardness preset, with an explicit hardness value taking precedence on state recall. There is one hardness in the contact calculation.
 
