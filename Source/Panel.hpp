@@ -7,7 +7,7 @@
 
 struct Workshop {
     pm::ui::StudioPanel studioPanel{parameterCount,ui::stage,false,.55f,1.65f,pm::model::wood,parameterCount+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots))};
-    bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
+    bool stripVisible()const{return !picking&&!keyEditor.open();}
     pm::ui::MicStrip micStrip()const{
         int i=part(bell,micId),j=base()+32,k=base()+33;
         return {bell,i,j,k,a[i],a[j],a[k]};
@@ -18,7 +18,25 @@ struct Workshop {
     static constexpr int entry=total+2; // After the sequencer's two inline editors.
     Pad pad;
     pm::ui::HandSurface targets[maxSlots];
-    bool surfaceMode=false,sendTouch=false;
+    struct MapVariation {int x=0,y=0,rotation=0,shape=0;bool edited=false;} mapVariations[maxSlots];
+    MapVariation mapVariation(int b)const{
+        auto v=mapVariations[b];if(v.edited)return v;
+        auto q=book().recipe(maderaexec::Book::legacyProfile(0),b);
+        return {int(q[maderaexec::XVar]),int(q[maderaexec::YVar]),int(q[maderaexec::Rotation]),int(q[maderaexec::Shape]),false};
+    }
+    void editMapVariation(int action,float value,float other){
+        auto& v=mapVariations[bell];if(!v.edited)v=mapVariation(bell);v.edited=true;
+        if(action==15){v.x=std::clamp(int(std::round(value)),0,100);v.y=std::clamp(int(std::round(other)),0,100);}
+        else if(action==16)v.rotation=std::clamp(int(std::round(value)),0,179);
+        else if(action==17)v.shape=value!=0;
+    }
+    maderaexec::Recipe surfaceRecipe()const{
+        auto q=book().recipe(maderaexec::Book::legacyProfile(pending.art),pending.part);const auto& v=mapVariations[pending.part];
+        q.set(maderaexec::X,pending.aim.point.x);q.set(maderaexec::Y,pending.aim.point.y);
+        if(v.edited){q.set(maderaexec::XVar,v.x);q.set(maderaexec::YVar,v.y);q.set(maderaexec::Rotation,v.rotation);q.set(maderaexec::Shape,v.shape);}
+        return q;
+    }
+    bool surfaceMode=true,sendTouch=false;
     pm::engines::strike::hand::Touch pending{};
     void strikePoint(int art){
         auto& target=targets[bell];
@@ -109,24 +127,30 @@ struct Workshop {
         const char* name=strokes[lastKey%5];
         g.text(ui::caption.x+90,ui::caption.y+21,name,ui::paper,ui::bold);
     }
-    pm::ui::PointPad pointPad;
-    pm::ui::PointPad::Data pointData(int d)const{
-        auto axis=[&](int j){
-            int v=Depths::id(TargetX+j,d);
-            return pm::ui::PointPad::Axis{entry+j,v,float(targets[d].value(j)),a[v],102+j,controller(v)};
-        };
-        return {d,shapeId(d),int(a[shapeId(d)]),axis(0),axis(1)};
+    pm::ui::SurfacePad surfacePad{{22,644,248,134}};
+    pm::ui::SurfacePad::State surfaceState()const{
+        auto v=mapVariation(bell);auto q=targets[bell].aim.point;
+        return {book().surface(bell,0),0,1,double(q.x),double(q.y),double(v.x),double(v.y),double(v.rotation),bool(v.shape)};
     }
-    template<class Write>bool editPoint(int x,int y,bool start,bool right,Write write){
-        int d=start?bell:pointPad.part;
-        auto update=[&](int i,float v){
-            if(i<Depths::first)targets[d].set(i-entry,v);
-            else write(i,v);
-        };
-        if(!start)return pointPad.move(x,y,pointData(d),update);
-        if(!pointPad.down(x,y,right,pointData(d),input,update))return false;
-        pad.part=d;
-        return true;
+    void surfaceEdit(pm::ui::SurfacePad::Event event,double value,double other){
+        using S=pm::ui::SurfacePad;
+        switch(event){
+        case S::Position:targets[bell].set(0,value);targets[bell].set(1,other);break;
+        case S::Variation:editMapVariation(15,value,other);break;
+        case S::Rotation:editMapVariation(16,value,0);break;
+        case S::Shape:editMapVariation(17,value,0);break;
+        case S::Audition:strikePoint(0);break;
+        case S::Face:break; // One continuous wood surface.
+        }
+    }
+    bool surfaceDown(int x,int y,bool right,bool shift=false){
+        return surfacePad.down(x,y,right,surfaceState(),[&](auto e,double v,double o){surfaceEdit(e,v,o);},shift);
+    }
+    bool surfaceMove(int x,int y){
+        return surfacePad.move(x,y,surfaceState(),[&](auto e,double v,double o){surfaceEdit(e,v,o);});
+    }
+    bool surfaceScroll(int x,int y,double step){
+        return surfacePad.scroll(x,y,step,surfaceState(),[&](auto e,double v,double o){surfaceEdit(e,v,o);});
     }
     void surfaceGesture(ui::Painter& g)const{
         char text[100];auto q=book().recipe(maderaexec::Book::legacyProfile(0),bell);
@@ -151,7 +175,8 @@ struct Workshop {
     void piano(ui::Painter& g)const{
         using namespace ui;
         g.frame(articulation,surface,10);
-        g.center(fire,"Audition",paper,bold);surfaceGesture(g);
+        if(surfaceMode)surfacePad.paint(g,surfaceState());
+        else{g.center(fire,"Audition",paper,bold);surfaceGesture(g);}
         auto layout=keyboardLayout();
         layout.paint(g,[&](int j){return pianoLabel(j);},book(),keyEditor.note,bell,false);
     }
@@ -363,8 +388,8 @@ struct Workshop {
         p.lip=std::clamp(float((v[20]*.5+a[gestureId(b,lipRadius)]-std::min(recipe[maderaexec::X],127-recipe[maderaexec::X])*size.length/127.)/std::max(1.f,v[20]*.5f)),0.f,1.f);
         p.slide=recipe[maderaexec::Speed]/300.;p.bloom=recipe[maderaexec::ReleaseOn];
         p.micDistance=v[32];p.micAngle=v[33];
-        studioPanel.place(p,b,v[33],v[32],p.mic,
-            {size.length/20,size.width/20,size.depth/20},10./scale,1);
+        studioPanel.placePhysical(p,b,v[33],v[32],p.mic,
+            {size.length/20,size.depth/20,size.width/20},10./scale);
         p.heat=unsigned(v[39]);p.wear=v[26];p.scuff=v[22];
         auto ratios=profileRatios(b);
         p.pitchRatio=ratios[0];p.decayRatio=ratios[1];
@@ -523,7 +548,7 @@ struct Workshop {
         pianoOffset=layout.wheel(steps);
         return true;
     }
-    template<class Write>bool click(int x,int y,bool threeD,Write write,bool reverse=false){
+    template<class Write>bool click(int x,int y,bool threeD,Write write,bool reverse=false,bool shift=false){
         if(choosingStock){
             if((page==1||page==2)&&ui::side.contains(x,y)){
                 for(int j=0;j<(page==1?bodyCount:strikerCount);++j){
@@ -539,7 +564,7 @@ struct Workshop {
             if(int key=piano.configAt(x,y);key>=0){
                 auto action=piano.action(key);
                 keyEditor.choose(action<0?key:noteForAction(a,action),action>=0&&action<5*slots(a)?action/5:bell);
-                pointPad.open=false;return true;
+                surfacePad.settings=false;return true;
             }
             bool viewControl=ui::focus.contains(x,y)||ui::resetView.contains(x,y)||
                 ui::mode.contains(x,y)||ui::model.contains(x,y)||ui::vibration.contains(x,y);
@@ -550,7 +575,7 @@ struct Workshop {
             for(int i=0;i<bellCount;i++)if(choice(i).contains(x,y))write(base()+6,bellOrder[i]);
             return true;
         }
-        if(surfaceMode&&editPoint(x,y,true,reverse,write))return true;
+        if(surfaceMode&&surfaceDown(x,y,reverse,shift))return true;
         if(false&&!page&&!compact){
             int id=Depths::id(Velocity,bell);
             auto outer=pm::ui::auditionDial(true);
@@ -586,7 +611,7 @@ struct Workshop {
             }
         }
         if(ui::surfaceButton.contains(x,y)){
-            input.cancel();pointPad.open=false;surfaceMode=!surfaceMode;
+            input.cancel();surfacePad.settings=false;surfaceMode=!surfaceMode;
             return true;
         }
         if(surfaceMode&&Pad::frame.contains(x,y)){
@@ -624,7 +649,7 @@ struct Workshop {
             return false;
         }
         for(int j=0;j<8;j++)if(ui::tab(j).contains(x,y)){
-            pointPad.open=false;bool more=page>=7&&page<14;page=j==7?(more?0:7):j+(more?7:0);
+            surfacePad.settings=false;bool more=page>=7&&page<14;page=j==7?(more?0:7):j+(more?7:0);
             if(page==3){studioPanel.open=studioPanel.expanded=true;studioPanel.sectionIndex=2;page=0;}
             else if(page==10){studioPanel.open=true;studioPanel.expanded=false;studioPanel.page=pm::ui::StudioPanel::space;page=0;}
             return true;
@@ -784,7 +809,7 @@ struct Workshop {
         g.fill({28,523,604,1},edge);
         if(threeD&&keyEditor.open()){
             keyEditor.legend(g,book(),543);
-            g.text(32,562,"Drag to position   /   MMB orbit   /   Shift + MMB pan   /   Wheel zoom",sand);
+            g.text(32,562,"Click plays draft / Drag edits / MMB orbit / Shift+MMB pan / Wheel zoom",sand);
             return;
         }
         g.text(28,543,threeD?"MMB orbit  /  Shift + MMB pan  /  Ctrl + MMB or wheel zoom":"Click to play  /  Right-click to mute",sand);
@@ -804,15 +829,16 @@ struct Workshop {
             int var=variationFor(bell,i);if(var>=0&&!canonical::retired(var))playDial(j,true).paint(g,input,var,a[var],0,100,{"%"},controller(var));}
         g.button({826,482,244,55},"Edit key execution");
     }
-    void draw(ui::Painter& g,madera::Pose& camera,bool activeNote,bool modelView){
-        if(keyEditor.open()&&modelView&&!picking){
-            keyEditor.project(g,ui::stage,book(),[&](auto& guide,pm::play::Kind kind){
-                madera::Mesh mesh;
-                mesh.capture=true;
-                mesh.build(camera);
-                guide.patches(mesh,kind);
-            });
+    void projectExecution(ui::Painter& g,madera::Pose& camera,bool modelView,bool paint=true){
+        if(keyEditor.open()&&keyEditor.sceneEdit&&modelView&&!picking){
+            auto b=book();keyEditor.ensure(b);keyEditor.guide.begin(ui::stage,keyEditor.draft.part);
+            madera::Mesh mesh;mesh.capture=true;mesh.build(camera);
+            keyEditor.guide.patches(mesh,b.type(keyEditor.draft.part));
+            if(paint)keyEditor.guide.paint(g,keyEditor.point(b));
         }else keyEditor.guide.clear();
+    }
+    void draw(ui::Painter& g,madera::Pose& camera,bool activeNote,bool modelView){
+        projectExecution(g,camera,modelView);
         drawContent(g,camera,activeNote,modelView);
         if(stripVisible())studioPanel.paint(g,micStrip());
     }
@@ -843,7 +869,6 @@ struct Workshop {
         }
         toolbar(g,pose,threeD);
         if(keyEditor.open()){keyEditor.paint(g,input,book());return;}
-        if(pointPad.open){pointPad.paint(g,input,pointData(bell),true);return;}
         if(!page&&!compact){playPanel(g,pose,active);return;}
         g.frame(side,surface,12);
         if(compact){
@@ -920,4 +945,5 @@ struct Workshop {
         }
     }
 };
+
 

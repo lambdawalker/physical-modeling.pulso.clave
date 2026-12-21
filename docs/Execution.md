@@ -35,3 +35,14 @@ This is a physical-model revision, not a bit-exact sound-compatibility mode. Geo
 ## Validation
 
 `scripts/test.sh` covers retained-control effects in relevant physical contexts, retired-control inertness, frozen migration, fixed/MIDI velocity, bounded contact energy, block-size determinism, all body models at four sample rates, draft isolation, shared/copy transactions, native panels, measured modes and output routing. The pinned Common CI additionally builds native packages and Wasm, compares native/Wasm audio, and runs actual Chromium desktop/phone editor, audio, state, CC and concentric-control checks. `web/test-schema.mjs` checks the native presentation contract and draft actions; `web/test-layout.cjs` exercises the product's real HTML panels and profile editor.
+
+
+## Surface editing
+
+The S1 selector names the single wood striking surface. Rods show an unwrapped length/circumference chart; temple blocks show their round lid; other blocks show the rounded lid outline. The physical-outline toggle changes only the map presentation. The independent ellipse/rectangle control still defines position variation, and switching the outline never changes a stored execution. Main-map spread, angle, and ellipse/rectangle edits are local audition settings; they do not overwrite key profiles.
+
+Clicking a playable point in the execution editor’s 3D view places and auditions the edited draft. Right-click does the same; empty space and occluding hardware remain silent. Dragging adjusts the draft position. Middle-drag orbits, Shift-middle-drag pans, and Control-middle-drag or the wheel zooms. Save commits the draft; Cancel discards it.
+
+Microphone placement and acoustic pickup now use the same wood-body axes as the rendered model: length, height/depth, and width. This corrects capsule clearance on unequal-width blocks and can change their physical microphone response; square-section claves are unaffected. Displayed capsule distance now uses the same centimetre scale as the body and audio model, so distant microphones may extend beyond the focused view. This distance-display correction does not alter saved settings or sound.
+
+The native main surface dock uses the same S1 selector, independent physical-outline toggle, variation shape, spread and rotation controls as the HTML map. Its changes are local audition overrides; they never write legacy variation storage or saved profiles. Shift-drag changes spread, the settings popup offers independent spread/angle controls, and right-click auditions.

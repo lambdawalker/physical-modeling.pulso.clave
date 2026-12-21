@@ -199,7 +199,11 @@ class Editor final : public UI {
     void playPoint(){
         char value[64];wk.pending.encode(value);
         values=wk.values();wk.sendTouch=false;
-        setState("surfaceStrike",value);
+        if(wk.mapVariations[wk.pending.part].edited){
+            std::ostringstream snapshot;snapshot<<wk.pending.part<<" "<<wk.pending.velocity;
+            for(double v:wk.surfaceRecipe().v)snapshot<<" "<<v;
+            setState("executionPreview",snapshot.str().c_str());
+        }else setState("surfaceStrike",value);
         wk.announce(wk.bell*5+wk.pending.art);
         animate(wk.pending.art,wk.pending.velocity);
     }
@@ -235,28 +239,25 @@ class Editor final : public UI {
     }
     void commit(int i,float v){write(i,v);preview();}
     void flushContact(){
+        if(wk.keyEditor.sceneEdit&&!threeD){
+            threeD=true;
+#ifndef MADERA_PORTABLE_UI
+            renderer.open();
+#endif
+        }
         if(wk.keyEditor.audition){
             wk.keyEditor.audition=false;auto& d=wk.keyEditor.draft;std::ostringstream out;out<<d.part<<" "<<wk.targets[d.part].velocity;
             for(double v:d.recipe.v)out<<" "<<v;setState("executionPreview",out.str().c_str());
         }
         if(wk.sendTouch)playPoint();
     }
-    bool executionPlace(int x,int y){
-        auto& editor=wk.keyEditor;editor.ensure(wk.book());auto d=editor.draft.part;
-        wk.scene(pose);Mesh mesh;mesh.capture=true;mesh.build(pose);
-        pm::ui::Hit hit{0,1,0,0};auto& v=mesh.triangles;
-        for(size_t i=0;i+2<v.size();i+=3)pm::ui::hitTriangle(v[i],v[i+1],v[i+2],x-ui::stage.cx(),ui::stage.cy()-y,i,hit);
-        pulso::art::blocks::Target t;int part=hit.depth<1?mesh.locate(hit.first,hit.u,hit.v,t):-1;
-        if(part!=d)return false;editor.draft.place(127*t.x,127*t.y);return true;
-    }
-    bool executionDragging=false;
     bool held[71]{};
     void uiFocus(bool focus,CrossingMode) override {
         if(!focus){endStudio();wk.studioPanel.blur();}
         if(focus)return;
         if(knob>=0)editParameter(knob,false);
         if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
-        wk.pad.drag=knob=wk.micDrag=-1;wk.keyEditor.drag=wk.pointPad.drag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
+        wk.pad.drag=knob=wk.micDrag=-1;wk.keyEditor.drag=-1;wk.surfacePad.up();wk.pianoDrag=Workshop::idle;dragging=false;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
@@ -329,13 +330,9 @@ class Editor final : public UI {
             int action=wk.pianoAt(x,y);int key=wk.keyboardLayout().indexAt(x,y);int note=action<0?key:noteForAction(wk.a,action);
             if(note>=0&&note<128){wk.keyEditor.choose(note,wk.bell);wk.keyEditor.ensure(wk.book());repaint();return true;}
         }
-        if(wk.keyEditor.open()&&wk.keyEditor.sceneEdit&&ui::stage.contains(x,y)&&e.button!=kMouseButtonMiddle){
-            if(e.press&&e.button==kMouseButtonRight){wk.keyEditor.audition=true;flushContact();}
-            else{executionDragging=e.press;if(e.press)executionPlace(x,y);}dirty=true;repaint();return true;
-        }
         if(e.press&&wk.keyEditor.open()&&wk.keyEditor.sceneEdit&&ui::stage.contains(x,y)&&e.button==kMouseButtonMiddle){downX=x;downY=y;rotated=true;dragging=true;return true;}
         if(!e.press){
-            executionDragging=false;wk.keyEditor.drag=wk.pointPad.drag=-1;
+            wk.keyEditor.drag=-1;wk.surfacePad.up();
             wk.pad.drag=-1;
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
@@ -352,7 +349,7 @@ class Editor final : public UI {
             }
             dragging=false;return true;
         }
-        if(wk.click(x,y,threeD,write,e.button==kMouseButtonRight)){
+        if(wk.click(x,y,threeD,write,e.button==kMouseButtonRight,e.mod&kModifierShift)){
             flushContact();
             if(wk.sendTouch){playPoint();return true;}
             values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
@@ -399,10 +396,9 @@ class Editor final : public UI {
         if(wk.studioPanel.move(pose,x,y,[this](int i,float v){writeStudio(i,v);})){
             dirty=true;repaint();return true;
         }
-        if(executionDragging){executionPlace(x,y);dirty=true;repaint();return true;}
         if(!dragging&&wk.keyEditor.move(x,y,wk.book(),[&](int i,float v){commit(i,v);})){dirty=true;repaint();return true;}
-        if(wk.pointPad.drag>=0){
-            wk.editPoint(x,y,false,false,[&](int i,float v){commit(i,v);});
+        if(wk.surfacePad.drag>=0){
+            wk.surfaceMove(x,y);
             dirty=true;repaint();return true;
         }
         if(wk.micDrag>=0){
@@ -429,6 +425,7 @@ class Editor final : public UI {
     bool onScroll(const ScrollEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         if(wk.keyEditor.open()&&!(wk.keyEditor.sceneEdit&&ui::stage.contains(x,y))&&wk.keyEditor.scroll(x,y,e.delta.getY(),e.mod&kModifierControl,e.mod&kModifierShift,wk.book())){dirty=true;repaint();return true;}
+        if(wk.surfaceMode&&!wk.keyEditor.open()&&wk.surfaceScroll(x,y,e.delta.getY())){dirty=true;repaint();return true;}
         if(wk.scrollPiano(x,y,e.delta.getX()?e.delta.getX():e.delta.getY())){repaint();return true;}
         if(!threeD||wk.picking||!ui::stage.contains(x,y))return false;
         pose.zoom=std::clamp(pose.zoom+float(e.delta.getY())*.07f,.55f,1.65f);
@@ -515,4 +512,5 @@ public:
 }
 UI* createUI(){return new Editor;}
 END_NAMESPACE_DISTRHO
+
 

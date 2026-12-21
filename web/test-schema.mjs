@@ -13,15 +13,50 @@ assert(state.count>0&&state.catalog.groups.Play.includes('0'));
 assert(!Object.values(state.catalog.groups).flat().includes('3'));
 assert.equal(state.studio.modeMesh.rows.length,19);assert(state.recording.fields.model_a);
 act(90,1);assert.equal(state.recording.polar.points.length,97);
+// Entering the profile's 3D workflow must also work from the native flat view.
+editor._pulso_ui_mouse(49,105,1,1,0);editor._pulso_ui_mouse(49,105,1,0,0);
 act(20,60);assert.equal(state.key.specs.length,33);assert.equal(state.key.preview.points.length,101);
 assert.equal(state.key.specs[7].selector,9);assert.equal(state.key.position.xVariation,2);
+assert.equal(state.key.position.face,6);assert.deepEqual(state.key.specs[6].choices,['Wood surface']);assert.equal(state.key.position.surfaces[0].shape,0);assert.equal(state.aim.surfaces[0].shape,0);
 const baseline=writes.length;
-act(24,10,43);act(21,1,state.key.profile);assert.equal(state.key.values[10],43);assert.equal(writes.length,baseline);
+act(24,10,43);act(21,1,state.key.profile);assert.equal(state.key.values[10],43);assert.equal(state.key.position.surfaces[0].shape,4);assert.equal(state.key.position.surfaces[0].exponent,2/.17);assert.equal(writes.length,baseline);
 act(30);assert.equal(writes.length,baseline);assert(states.some(s=>s.includes('executionPreview')));
 act(37,18,101);assert.equal(state.key.values[0],18);assert.equal(state.key.values[1],101);
-act(20,-1);act(20,60);assert.notEqual(state.key.values[10],43);
+// Drive the real editor event path: a 3D hit places and auditions this draft.
+act(13,1,1);act(31,1);editor._pulso_ui_scene_mode(1);editor._pulso_ui_frame();
+const previews=()=>states.filter(s=>s.includes('executionPreview'));
+let hit=null;const beforePreview=previews().length;
+for(let y=155;y<515&&!hit;y+=16)for(let x=44;x<620&&!hit;x+=16){
+ editor._pulso_ui_mouse(x,y,1,1,0);editor._pulso_ui_mouse(x,y,1,0,0);
+ if(previews().length>beforePreview)hit=[x,y];
+}
+assert(hit,'3D scene has an audible draft hit');editor._pulso_ui_layout(0);
+let preview=previews().at(-1).at(-1).split(' ').map(Number);
+assert.equal(preview[2+10],43);assert.equal(preview[2],state.key.values[0]);assert.equal(preview[3],state.key.values[1]);assert.equal(writes.length,baseline);
+let count=previews().length;editor._pulso_ui_mouse(...hit,2,1,0);editor._pulso_ui_mouse(...hit,2,0,0);assert.equal(previews().length,count+1);
+const camera={...state.camera};count=previews().length;
+editor._pulso_ui_mouse(...hit,3,1,0);editor._pulso_ui_motion(hit[0]+32,hit[1]+12,0);editor._pulso_ui_mouse(hit[0]+32,hit[1]+12,3,0,0);editor._pulso_ui_layout(0);
+assert.notEqual(state.camera.yaw,camera.yaw);assert.equal(previews().length,count);
+const zoom=state.camera.zoom;editor._pulso_ui_scroll(...hit,0,1,0);editor._pulso_ui_layout(0);assert.notEqual(state.camera.zoom,zoom);assert.equal(writes.length,baseline);
+act(31,0);act(20,-1);act(20,60);assert.notEqual(state.key.values[10],43);
 act(24,10,43);act(29);assert.equal(state.key,null);assert(writes.length>baseline);
 act(20,60);assert.equal(state.key.values[10],43);act(20,-1);
 act(90,2);assert.equal(state.work.cells.length,state.count*16);
 act(50,0);act(53,-6);assert.equal(state.work.cells[0].ms,-6);
+act(20,60);const storedVariation=state.key.values.slice(2,6);act(20,-1);
+const beforeMapWrites=writes.length;act(15,23,45);act(16,61);act(17,1);act(4,31,92);act(7);
+assert.equal(state.aim.spreadX,23);assert.equal(state.aim.spreadY,45);assert.equal(state.aim.rotation,61);assert.equal(state.aim.variationShape,1);assert.equal(writes.length,beforeMapWrites);
+preview=previews().at(-1).at(-1).split(' ').map(Number);assert.deepEqual(preview.slice(2,8),[31,92,23,45,61,1]);
+act(20,60);assert.deepEqual(state.key.values.slice(2,6),storedVariation);act(20,-1);
+// The native main dock edits the same transient override as HTML.
+editor._pulso_ui_scene_mode(0);editor._pulso_ui_frame();
+const dockWrites=writes.length,dockPreviews=previews().length;
+editor._pulso_ui_mouse(37,659,1,1,0);editor._pulso_ui_mouse(37,659,1,0,0);editor._pulso_ui_layout(0);
+assert.equal(state.aim.variationShape,0);
+editor._pulso_ui_mouse(146,711,1,1,1);editor._pulso_ui_motion(166,696,1);editor._pulso_ui_mouse(166,696,1,0,1);editor._pulso_ui_layout(0);
+assert(state.aim.spreadX>23&&state.aim.spreadY>45);assert.equal(state.aim.x,31);assert.equal(state.aim.y,92);
+editor._pulso_ui_mouse(146,711,2,1,0);editor._pulso_ui_mouse(146,711,2,0,0);
+assert.equal(previews().length,dockPreviews+1);assert.equal(writes.length,dockWrites);
+preview=previews().at(-1).at(-1).split(' ').map(Number);assert.deepEqual(preview.slice(2,8),[31,92,state.aim.spreadX,state.aim.spreadY,61,0]);
 editor._pulso_ui_destroy();console.log('Madera native schema, graphs, isolated audition, assignment, save/cancel and sequencer actions passed');
+

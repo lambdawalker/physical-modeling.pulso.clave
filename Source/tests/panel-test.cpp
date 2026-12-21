@@ -13,6 +13,50 @@ int main(){
   for(int n=60;n<60+count*5;n++){auto action=midiAction(w.a,n);assert(action>=0&&action<phraseBase);assert(noteForAction(w.a,action)==n);auto r=w.book().route(n);assert(r.assigned()&&r.part==action/5);}
   assert(keyboard.limit>=0);
  }
+ // Local Art axes are X length, Y height/depth, Z across the block.
+ // Both capsules use the same physical cm scale as that rendered body.
+ for(int profile:{0,1,12,19}){
+  w.a[6]=profile;w.a[33]=0;w.rack=false;
+  auto surface=w.book().surface(0,0);auto kind=bells[profile].kind;
+  assert(surface.shape==(rod(kind)?pm::execution::SurfaceShape::rectangle:pm::execution::SurfaceShape::superellipse));
+  if(!rod(kind))assert(std::abs(surface.exponent-(kind==Temple?2:2/.17))<1e-12);
+  auto& mic=w.studioPanel.values.slot[0];mic[pm::dsp::studio::polarA]=mic[pm::dsp::studio::polarB]=1;
+  mic[pm::dsp::studio::azA]=mic[pm::dsp::studio::azB]=0;
+  for(int elevation:{0,90})for(int cm:{3,30,120}){
+   w.a[32]=cm;mic[pm::dsp::studio::cmB]=cm+10;
+   mic[pm::dsp::studio::elA]=mic[pm::dsp::studio::elB]=elevation;madera::Pose p;w.shape(p,0);
+   auto size=shellSize(w.a);double unitsPerCm=20*p.length/size.length;
+   for(int j=0;j<2;j++){
+    assert(p.pickup[j].active);
+    double clearance=elevation?p.pickup[j].position.y-p.depth:p.pickup[j].position.z-p.width;
+    assert(std::abs(clearance-(cm+10*j)*unitsPerCm)<1e-5);
+   }
+  }
+ }
+ // Main-map variation is a transient audition override, separate from profiles.
+ w.bell=0;auto before=w.book().recipe(0,0);w.editMapVariation(15,23,45);w.editMapVariation(16,61,0);w.editMapVariation(17,1,0);w.strikePoint(0);
+ auto mapRecipe=w.surfaceRecipe();assert(mapRecipe[maderaexec::XVar]==23&&mapRecipe[maderaexec::YVar]==45&&mapRecipe[maderaexec::Rotation]==61&&mapRecipe[maderaexec::Shape]==1);
+ for(int f=0;f<maderaexec::Fields;f++)assert(w.book().recipe(0,0)[f]==before[f]);
+ // The native main dock shares the HTML local audition state and never writes
+ // retired variation storage or saved execution profiles.
+ {
+  Workshop dock;dock.a[6]=1;auto host=std::vector<float>(dock.a,dock.a+parameterCount);
+  auto profiles=std::vector<float>(dock.executionData,dock.executionData+maderaexec::size);
+  int writes=0;auto put=[&](int,float){writes++;};auto click=[&](ui::Rect r,bool right=false,bool shift=false){assert(dock.click(r.cx(),r.cy(),true,put,right,shift));};
+  assert(dock.surfaceMode&&dock.surfaceState().count==1&&dock.surfaceState().geometry.shape==pm::execution::SurfaceShape::superellipse);
+  click(dock.surfacePad.face(0));click(dock.surfacePad.tool(1));assert(dock.mapVariation(0).shape==1);
+  click(dock.surfacePad.tool(3));assert(!dock.surfacePad.physical&&dock.mapVariation(0).shape==1);
+  auto plot=dock.surfacePad.plot();assert(dock.click(plot.x+plot.w/4,plot.y+plot.h/4,true,put));dock.surfacePad.up();
+  assert(std::abs(dock.targets[0].aim.point.x-32)<=1&&std::abs(dock.targets[0].aim.point.y-95)<=1);
+  auto old=dock.mapVariation(0);click(plot,false,true);assert(dock.surfaceMove(plot.cx()+20,plot.cy()-15));dock.surfacePad.up();
+  assert(dock.mapVariation(0).x>old.x&&dock.mapVariation(0).y>old.y);
+  click(dock.surfacePad.tool(2));assert(dock.surfacePad.settings);auto angle=dock.surfacePad.dial(2).knob;
+  auto rotation=dock.mapVariation(0).rotation;assert(dock.surfaceScroll(angle.cx(),angle.cy(),1));assert(dock.mapVariation(0).rotation==rotation+1);
+  click(dock.surfacePad.closeBox());click(plot,true);assert(dock.sendTouch);auto recipe=dock.surfaceRecipe();
+  assert(recipe[maderaexec::X]==dock.targets[0].aim.point.x&&recipe[maderaexec::Y]==dock.targets[0].aim.point.y);
+  assert(recipe[maderaexec::XVar]==dock.mapVariation(0).x&&recipe[maderaexec::Shape]==1&&recipe[maderaexec::Rotation]==rotation+1);
+  assert(!writes&&std::equal(host.begin(),host.end(),dock.a)&&std::equal(profiles.begin(),profiles.end(),dock.executionData));
+ }
  w.bell=12;w.clampSelection();
  for(int page=0;page<12;page++)if(page!=6){w.page=page;for(int j=0;j<7;j++){int id=page?w.id(j):w.base()+Workshop::playFields[j];if(canonical::retired(id))continue;assert(!meter(id));auto c=spec(id);assert(c.high>c.low);}}
  w.page=0;for(int j=0;j<7;j++){auto d=ui::playDial(j);assert(w.at(d.knob.cx(),d.knob.cy())==w.base()+Workshop::playFields[j]);}
@@ -36,3 +80,4 @@ int main(){
  file=fopen("fit1.txt","r");assert(file);loaded.readKit(file,true,load);assert(!std::strcmp(loaded.message,"Measured modes loaded"));
 
 }
+

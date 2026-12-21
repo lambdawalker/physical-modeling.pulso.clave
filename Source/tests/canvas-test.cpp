@@ -22,7 +22,32 @@ int main(){
         editor.keyEditor.sceneEdit=true;display.paint({1120,800},editor,camera,-1,true);
         assert(editor.keyEditor.guide.visible&&editor.keyEditor.guide.part==0);
         auto at=editor.keyEditor.guide.at(editor.keyEditor.guide.anchorX,editor.keyEditor.guide.anchorY);assert(at.face==0);
-        editor.keyEditor.draft.place(at.x,at.y);auto saved=editor.book().recipe(0);editor.keyEditor.cancel();assert(editor.book().recipe(0)[maderaexec::X]==saved[maderaexec::X]);
+        // HTML renders only the mesh. Its picking map must still be rebuilt
+        // without drawing native controls over the browser-owned canvas.
+        const auto pixels=display.screen.data;editor.keyEditor.guide.clear();
+        editor.projectExecution(display,camera,true,false);
+        assert(display.screen.data==pixels&&editor.keyEditor.guide.part==0);
+        assert(std::any_of(editor.keyEditor.guide.pixels.begin(),editor.keyEditor.guide.pixels.end(),[](auto p){return p.p.face==0;}));
+        // Refresh the marker after the non-painting projection.
+        display.paint({1120,800},editor,camera,-1,true);
+        auto saved=editor.book().recipe(0);int writes=0;auto write=[&](int,float){++writes;};
+        const auto& guide=editor.keyEditor.guide;const int x=guide.anchorX,y=guide.anchorY;
+        // Both primary and secondary clicks place and audition the isolated draft.
+        for(bool right:{false,true}){
+            editor.keyEditor.draft.place(0,0);editor.keyEditor.audition=false;
+            assert(editor.click(x,y,true,write,right));assert(editor.keyEditor.audition);
+            assert(std::abs(editor.keyEditor.draft.recipe[maderaexec::X]-at.x)<=1);
+            assert(std::abs(editor.keyEditor.draft.recipe[maderaexec::Y]-at.y)<=1);
+            assert(!writes);editor.keyEditor.drag=-1;
+        }
+        // Empty pixels cannot audition a stale point; idle input passes to the camera.
+        int miss=-1;for(int i=0;i<int(guide.pixels.size());i++)if(guide.pixels[i].p.face<0){miss=i;break;}assert(miss>=0);
+        editor.keyEditor.audition=false;
+        assert(editor.click(guide.view.x+miss%guide.view.w,guide.view.y+miss/guide.view.w,true,write,true));
+        assert(!editor.keyEditor.audition&&!writes);
+        assert(!editor.keyEditor.move(x,y,editor.book(),write));
+        assert(!editor.keyEditor.scroll(x,y,1,false,false,editor.book()));
+        editor.keyEditor.cancel();assert(editor.book().recipe(0)[maderaexec::X]==saved[maderaexec::X]);
     }
     Workshop w;
     Pose p;
@@ -60,4 +85,5 @@ int main(){
     display.paint({1120,800},w,p,-1,true);
     assert(!w.fading);
 }
+
 

@@ -15,6 +15,14 @@ void render(int count,int note=-1){
     }
 }
 int main(){
+    // The acoustic and visual envelopes use the same local axes.
+    e.studio.slot[0][pm::dsp::studio::polarA]=1;
+    for(int profile:{0,1,12,19}){
+        e.setParameterValue(6,profile);e.radiation(0);auto size=shellSize(e.voices[0].p);
+        const auto half=e.studio.field.input[0].scene.half;
+        assert(half.x==size.length/20&&half.y==size.depth/20&&half.z==size.width/20);
+    }
+    e.setParameterValue(6,0);e.studio.slot[0][pm::dsp::studio::polarA]=0;
     // Listen for the neighbors before isolating channels for the wiring tests.
     e.studio.options.setup(pm::model::wood,0,true);
     assert(e.a[163]>0&&e.studio.options.enabled(pm::model::sympathy));
@@ -53,4 +61,5 @@ int main(){
     e.setParameterValue(162,1);e.setParameterValue(sequenceMode,1);e.activate();
     render(4096);puts("Studio tests passed");
 }
+
 
