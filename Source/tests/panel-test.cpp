@@ -13,6 +13,24 @@ int main(){
   for(int n=60;n<60+count*5;n++){auto action=midiAction(w.a,n);assert(action>=0&&action<phraseBase);assert(noteForAction(w.a,action)==n);auto r=w.book().route(n);assert(r.assigned()&&r.part==action/5);}
   assert(keyboard.limit>=0);
  }
+ // Local Art axes are X length, Y height/depth, Z across the block.
+ // At minimum clearance, front and overhead capsules must remain outside it.
+ for(int profile:{0,1,12,19}){
+  w.a[6]=profile;w.a[32]=3;w.a[33]=0;w.rack=false;
+  auto surface=w.book().surface(0,0);auto kind=bells[profile].kind;
+  assert(surface.shape==(rod(kind)?pm::execution::SurfaceShape::rectangle:pm::execution::SurfaceShape::superellipse));
+  if(!rod(kind))assert(std::abs(surface.exponent-(kind==Temple?2:2/.17))<1e-12);
+  auto& mic=w.studioPanel.values.slot[0];mic[pm::dsp::studio::polarA]=1;mic[pm::dsp::studio::azA]=0;
+  for(int elevation:{0,90}){
+   mic[pm::dsp::studio::elA]=elevation;madera::Pose p;w.shape(p,0);
+   assert(p.pickup[0].active);
+   assert(std::abs((elevation?p.pickup[0].position.y-p.depth:p.pickup[0].position.z-p.width)-.30)<1e-5);
+  }
+ }
+ // Main-map variation is a transient audition override, separate from profiles.
+ w.bell=0;auto before=w.book().recipe(0,0);w.editMapVariation(15,23,45);w.editMapVariation(16,61,0);w.editMapVariation(17,1,0);w.strikePoint(0);
+ auto mapRecipe=w.surfaceRecipe();assert(mapRecipe[maderaexec::XVar]==23&&mapRecipe[maderaexec::YVar]==45&&mapRecipe[maderaexec::Rotation]==61&&mapRecipe[maderaexec::Shape]==1);
+ for(int f=0;f<maderaexec::Fields;f++)assert(w.book().recipe(0,0)[f]==before[f]);
  w.bell=12;w.clampSelection();
  for(int page=0;page<12;page++)if(page!=6){w.page=page;for(int j=0;j<7;j++){int id=page?w.id(j):w.base()+Workshop::playFields[j];if(canonical::retired(id))continue;assert(!meter(id));auto c=spec(id);assert(c.high>c.low);}}
  w.page=0;for(int j=0;j<7;j++){auto d=ui::playDial(j);assert(w.at(d.knob.cx(),d.knob.cy())==w.base()+Workshop::playFields[j]);}
@@ -36,3 +54,4 @@ int main(){
  file=fopen("fit1.txt","r");assert(file);loaded.readKit(file,true,load);assert(!std::strcmp(loaded.message,"Measured modes loaded"));
 
 }
+

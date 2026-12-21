@@ -473,7 +473,7 @@ struct Engine {
             auto& v=voices[i];auto size=shellSize(v.p);
             double position=((v.hitCode>>11)&127)/127.;
             auto q=v.contact;
-            studio.emit(i,pm::acoustic::wood({size.length/20,size.width/20,size.depth/20},
+            studio.emit(i,pm::acoustic::wood({size.length/20,size.depth/20,size.width/20},
                 rod(bells[v.profile].kind),q.face?q.x/127.:.5-.38*position,q.face?q.y/127.:.5));
         }
     }
@@ -728,4 +728,5 @@ struct Engine {
         }
     }
 };
+
 

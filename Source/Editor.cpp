@@ -199,7 +199,11 @@ class Editor final : public UI {
     void playPoint(){
         char value[64];wk.pending.encode(value);
         values=wk.values();wk.sendTouch=false;
-        setState("surfaceStrike",value);
+        if(wk.mapVariations[wk.pending.part].edited){
+            std::ostringstream snapshot;snapshot<<wk.pending.part<<" "<<wk.pending.velocity;
+            for(double v:wk.surfaceRecipe().v)snapshot<<" "<<v;
+            setState("executionPreview",snapshot.str().c_str());
+        }else setState("surfaceStrike",value);
         wk.announce(wk.bell*5+wk.pending.art);
         animate(wk.pending.art,wk.pending.velocity);
     }
@@ -241,15 +245,6 @@ class Editor final : public UI {
         }
         if(wk.sendTouch)playPoint();
     }
-    bool executionPlace(int x,int y){
-        auto& editor=wk.keyEditor;editor.ensure(wk.book());auto d=editor.draft.part;
-        wk.scene(pose);Mesh mesh;mesh.capture=true;mesh.build(pose);
-        pm::ui::Hit hit{0,1,0,0};auto& v=mesh.triangles;
-        for(size_t i=0;i+2<v.size();i+=3)pm::ui::hitTriangle(v[i],v[i+1],v[i+2],x-ui::stage.cx(),ui::stage.cy()-y,i,hit);
-        pulso::art::blocks::Target t;int part=hit.depth<1?mesh.locate(hit.first,hit.u,hit.v,t):-1;
-        if(part!=d)return false;editor.draft.place(127*t.x,127*t.y);return true;
-    }
-    bool executionDragging=false;
     bool held[71]{};
     void uiFocus(bool focus,CrossingMode) override {
         if(!focus){endStudio();wk.studioPanel.blur();}
@@ -329,13 +324,9 @@ class Editor final : public UI {
             int action=wk.pianoAt(x,y);int key=wk.keyboardLayout().indexAt(x,y);int note=action<0?key:noteForAction(wk.a,action);
             if(note>=0&&note<128){wk.keyEditor.choose(note,wk.bell);wk.keyEditor.ensure(wk.book());repaint();return true;}
         }
-        if(wk.keyEditor.open()&&wk.keyEditor.sceneEdit&&ui::stage.contains(x,y)&&e.button!=kMouseButtonMiddle){
-            if(e.press&&e.button==kMouseButtonRight){wk.keyEditor.audition=true;flushContact();}
-            else{executionDragging=e.press;if(e.press)executionPlace(x,y);}dirty=true;repaint();return true;
-        }
         if(e.press&&wk.keyEditor.open()&&wk.keyEditor.sceneEdit&&ui::stage.contains(x,y)&&e.button==kMouseButtonMiddle){downX=x;downY=y;rotated=true;dragging=true;return true;}
         if(!e.press){
-            executionDragging=false;wk.keyEditor.drag=wk.pointPad.drag=-1;
+            wk.keyEditor.drag=wk.pointPad.drag=-1;
             wk.pad.drag=-1;
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
@@ -399,7 +390,6 @@ class Editor final : public UI {
         if(wk.studioPanel.move(pose,x,y,[this](int i,float v){writeStudio(i,v);})){
             dirty=true;repaint();return true;
         }
-        if(executionDragging){executionPlace(x,y);dirty=true;repaint();return true;}
         if(!dragging&&wk.keyEditor.move(x,y,wk.book(),[&](int i,float v){commit(i,v);})){dirty=true;repaint();return true;}
         if(wk.pointPad.drag>=0){
             wk.editPoint(x,y,false,false,[&](int i,float v){commit(i,v);});
@@ -515,4 +505,5 @@ public:
 }
 UI* createUI(){return new Editor;}
 END_NAMESPACE_DISTRHO
+
 

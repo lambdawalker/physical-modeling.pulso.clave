@@ -18,6 +18,24 @@ struct Workshop {
     static constexpr int entry=total+2; // After the sequencer's two inline editors.
     Pad pad;
     pm::ui::HandSurface targets[maxSlots];
+    struct MapVariation {int x=0,y=0,rotation=0,shape=0;bool edited=false;} mapVariations[maxSlots];
+    MapVariation mapVariation(int b)const{
+        auto v=mapVariations[b];if(v.edited)return v;
+        auto q=book().recipe(maderaexec::Book::legacyProfile(0),b);
+        return {int(q[maderaexec::XVar]),int(q[maderaexec::YVar]),int(q[maderaexec::Rotation]),int(q[maderaexec::Shape]),false};
+    }
+    void editMapVariation(int action,float value,float other){
+        auto& v=mapVariations[bell];if(!v.edited)v=mapVariation(bell);v.edited=true;
+        if(action==15){v.x=std::clamp(int(std::round(value)),0,100);v.y=std::clamp(int(std::round(other)),0,100);}
+        else if(action==16)v.rotation=std::clamp(int(std::round(value)),0,179);
+        else if(action==17)v.shape=value!=0;
+    }
+    maderaexec::Recipe surfaceRecipe()const{
+        auto q=book().recipe(maderaexec::Book::legacyProfile(pending.art),pending.part);const auto& v=mapVariations[pending.part];
+        q.set(maderaexec::X,pending.aim.point.x);q.set(maderaexec::Y,pending.aim.point.y);
+        if(v.edited){q.set(maderaexec::XVar,v.x);q.set(maderaexec::YVar,v.y);q.set(maderaexec::Rotation,v.rotation);q.set(maderaexec::Shape,v.shape);}
+        return q;
+    }
     bool surfaceMode=false,sendTouch=false;
     pm::engines::strike::hand::Touch pending{};
     void strikePoint(int art){
@@ -364,7 +382,7 @@ struct Workshop {
         p.slide=recipe[maderaexec::Speed]/300.;p.bloom=recipe[maderaexec::ReleaseOn];
         p.micDistance=v[32];p.micAngle=v[33];
         studioPanel.place(p,b,v[33],v[32],p.mic,
-            {size.length/20,size.width/20,size.depth/20},10./scale,1);
+            {size.length/20,size.depth/20,size.width/20},10./scale,1);
         p.heat=unsigned(v[39]);p.wear=v[26];p.scuff=v[22];
         auto ratios=profileRatios(b);
         p.pitchRatio=ratios[0];p.decayRatio=ratios[1];
@@ -784,7 +802,7 @@ struct Workshop {
         g.fill({28,523,604,1},edge);
         if(threeD&&keyEditor.open()){
             keyEditor.legend(g,book(),543);
-            g.text(32,562,"Drag to position   /   MMB orbit   /   Shift + MMB pan   /   Wheel zoom",sand);
+            g.text(32,562,"Click plays draft / Drag edits / MMB orbit / Shift+MMB pan / Wheel zoom",sand);
             return;
         }
         g.text(28,543,threeD?"MMB orbit  /  Shift + MMB pan  /  Ctrl + MMB or wheel zoom":"Click to play  /  Right-click to mute",sand);
@@ -920,4 +938,5 @@ struct Workshop {
         }
     }
 };
+
 

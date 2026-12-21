@@ -23,8 +23,8 @@ inline constexpr Spec specs[]={
  {"Release support hand","",0,1,1,4},{"Release delay","ms",0,500,0,4},{"Release time","ms",0,800,65,4},{"Remaining pressure","%",0,100,0,4},{"Release curve","",0,2,2,4},{"Press without impact","",0,1,0,3}};
 static_assert(std::size(specs)==Fields);
 inline const char* choice(int f,int v){
- static constexpr const char* surface[]={"Wood surface","Wood surface","Wood surface"},*shape[]={"Ellipse","Rectangle"},*curves[]={"Linear","Fast","S-curve"},*velocity[]={"From MIDI","Fixed"},*action[]={"Strike","Choke / press"};
- if(f==Face)return surface[std::clamp(v,0,2)];
+ static constexpr const char* surface[]={"Wood surface"},*shape[]={"Ellipse","Rectangle"},*curves[]={"Linear","Fast","S-curve"},*velocity[]={"From MIDI","Fixed"},*action[]={"Strike","Choke / press"};
+ if(f==Face)return surface[0];
  if(f==ContactPoint){static const char* zones[]={"Tip","Shoulder","Shaft"};return zones[std::clamp(v,0,2)];}
  if(f==Shape)return shape[std::clamp(v,0,1)];
  if(f==CloseCurve||f==ReleaseCurve)return curves[std::clamp(v,0,2)];
@@ -151,11 +151,21 @@ struct Book:pm::play::Book {
  int profileCount()const{return 16;}
  int layoutCount()const{return 13;}
  std::string partName(int part)const{char label[128];const int index=int((data-base)[baseFor(part)+6]);std::snprintf(label,sizeof label,"%d: %s",part+1,bells[std::clamp(index,0,int(bellCount)-1)].name);return label;}
+ // Match Art's captured lid UVs without changing stored execution coordinates.
+ // Rods unwrap their circumference; Temple lids use a symmetric disk and
+ // block lids use cos(t)^.17 / sin(t)^.17 rounded corners.
+ pm::execution::Surface surface(int part,int)const{
+  const auto kind=bells[int((data-base)[baseFor(part)+6])].kind;
+  pm::execution::Surface out;
+  if(!rod(kind)){out.shape=pm::execution::SurfaceShape::superellipse;out.exponent=kind==Temple?2:2/.17;}
+  return out;
+ }
  pm::execution::Schema schema(int part)const{
   static const char* const groups[]={"Impact position","Impact","Motion","Support hand","Release"};
   static const auto descriptors=[](){std::array<Spec,Fields> out{};std::copy_n(specs,Fields,out.begin());
    static const char* const velocity[]={"From MIDI","Fixed"},*const shapes[]={"Ellipse","Rectangle"},*const curves[]={"Linear","Fast","S-curve"},*const zones[]={"Tip","Shoulder","Shaft"},*const actions[]={"Impact","Hold only"};
-   out[Face].group=-1;
+   static const char* const surfaces[]={"Wood surface"};
+   out[Face].group=-1;out[Face].choices=surfaces;out[Face].choiceCount=1;
    out[X].variation=XVar;out[Y].variation=YVar;out[Velocity].variation=VelocityVar;out[Velocity].selector=Fixed;out[Grip].variation=GripVar;out[Angle].variation=AngleVar;
    out[Fixed].choices=velocity;out[Fixed].choiceCount=2;out[Shape].choices=shapes;out[Shape].choiceCount=2;
    out[ContactPoint].choices=zones;out[ContactPoint].choiceCount=3;out[Action].choices=actions;out[Action].choiceCount=2;
@@ -164,7 +174,7 @@ struct Book:pm::play::Book {
    return out;}();
   static const auto round=[](){auto out=descriptors;out[Y].name="Around circumference";out[HandY].name="Support around";return out;}();
   const auto& selected=rod(bells[int((data-base)[baseFor(part)+6])].kind)?round:descriptors;
-  return {selected.data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,-1},Action,"A stick strikes a clave or block while the supporting hand controls its loss."};
+  return {selected.data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,Face},Action,"A stick strikes a clave or block while the supporting hand controls its loss."};
  }
  pm::execution::Preview preview(const Recipe& q)const{
   const double duration=std::max(100.,(q[CloseOn]?q[CloseDelay]+q[CloseTime]:0)+(q[ReleaseOn]?q[ReleaseDelay]+q[ReleaseTime]:0));
@@ -205,3 +215,4 @@ struct Draft {
 };
 struct Audition {int part=0,velocity=112;Recipe recipe;};
 }
+

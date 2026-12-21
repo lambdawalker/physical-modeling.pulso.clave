@@ -37,6 +37,10 @@ void browserPanels(bool catalog){
  }
  EM_ASM({Module.maderaLayout=({slot:$0,count:$1,max:$2,profile:$3,profileNote:$4,catalog:Module.maderaCatalog,studio:Module.pulsoStudio,recording:Module.pulsoRecording,work:{...Module.maderaCatalog.work,slot:$5,step:$6,bar:0,learn:$7,message:UTF8ToString($8),cells:[]}});},wk.bell,slots(wk.a),maxSlots,int(wk.values()[6]),noteForAction(wk.a,wk.bell*5),wk.slot,wk.cell%16,wk.learn,wk.message);
  EM_ASM({Module.maderaLayout.camera=({yaw:$0,pitch:$1,zoom:$2,x:$3,y:$4,focus:!!$5});Module.maderaLayout.aim=({x:$6,y:$7,face:1,velocity:$8,round:false});},pose.yaw,pose.pitch,pose.zoom,pose.pan.x,pose.pan.y,!wk.rack,wk.targets[wk.bell].aim.point.x,wk.targets[wk.bell].aim.point.y,wk.targets[wk.bell].velocity);
+ auto variance=wk.mapVariation(wk.bell);
+ EM_ASM({Object.assign(Module.maderaLayout.aim,{spreadX:$0,spreadY:$1,rotation:$2,variationShape:$3});},variance.x,variance.y,variance.rotation,variance.shape);
+ pm::ui::browser::surface(wk.book().surface(wk.bell,0));
+ EM_ASM({Module.maderaLayout.aim.surfaces=([{id:1,label:'Wood surface',...Module.pulsoSurface}]);});
  if(browserVisiblePanel==2)for(int b=0;b<slots(wk.a);b++)for(int j=0;j<16;j++){auto s=Stroke::decode(int(wk.a[grid(b*16+j)]));EM_ASM({Module.maderaLayout.work.cells.push({art:$0,velocity:$1,ms:$2});},s.art,s.velocity,s.ms);}
 }
 void browserLayout(bool catalog)override{
@@ -62,6 +66,7 @@ void browserAction(int action,float value,float other)override{
  case 12:pose.yaw=value;pose.pitch=std::clamp(other,-1.45f,1.45f);break;
  case 13:pose.zoom=std::clamp(value,.55f,1.65f);wk.rack=!other;break;
  case 14:pose.pan.x=value;pose.pan.y=other;break;
+ case 15:case 16:case 17:wk.editMapVariation(action,value,other);break;
  case 50:{int cell=int(value);if(cell<0||cell>=slots(wk.a)*16)break;wk.cell=cell;wk.bell=cell/16;values=wk.values();auto h=Stroke::decode(int(wk.a[grid(cell)]));if(other)h={};else if(!h.velocity)h={0,100,0};write(grid(cell),h.pack());break;}
  case 51:case 52:case 53:{auto h=Stroke::decode(int(wk.a[grid(wk.cell)]));if(action==51)h.art=std::clamp(int(value),0,4);else if(action==52)h.velocity=std::clamp(int(value),1,127);else h.ms=std::clamp(int(value),-40,40);if(!h.velocity&&action==51)h.velocity=100;write(grid(wk.cell),h.pack());break;}
  case 54:for(int b=0;b<slots(wk.a);b++)for(int j=0;j<16;j++)write(grid(b*16+j),score(wk.a,j,b,sectionFor(wk.a,j),false).pack());write(sequenceMode,1);break;
@@ -75,3 +80,4 @@ void browserAction(int action,float value,float other)override{
  }
  dirty=true;repaint();
 }
+
