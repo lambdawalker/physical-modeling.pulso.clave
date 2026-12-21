@@ -239,6 +239,12 @@ class Editor final : public UI {
     }
     void commit(int i,float v){write(i,v);preview();}
     void flushContact(){
+        if(wk.keyEditor.sceneEdit&&!threeD){
+            threeD=true;
+#ifndef MADERA_PORTABLE_UI
+            renderer.open();
+#endif
+        }
         if(wk.keyEditor.audition){
             wk.keyEditor.audition=false;auto& d=wk.keyEditor.draft;std::ostringstream out;out<<d.part<<" "<<wk.targets[d.part].velocity;
             for(double v:d.recipe.v)out<<" "<<v;setState("executionPreview",out.str().c_str());

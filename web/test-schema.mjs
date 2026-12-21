@@ -13,6 +13,8 @@ assert(state.count>0&&state.catalog.groups.Play.includes('0'));
 assert(!Object.values(state.catalog.groups).flat().includes('3'));
 assert.equal(state.studio.modeMesh.rows.length,19);assert(state.recording.fields.model_a);
 act(90,1);assert.equal(state.recording.polar.points.length,97);
+// Entering the profile's 3D workflow must also work from the native flat view.
+editor._pulso_ui_mouse(49,105,1,1,0);editor._pulso_ui_mouse(49,105,1,0,0);
 act(20,60);assert.equal(state.key.specs.length,33);assert.equal(state.key.preview.points.length,101);
 assert.equal(state.key.specs[7].selector,9);assert.equal(state.key.position.xVariation,2);
 assert.equal(state.key.position.face,6);assert.deepEqual(state.key.specs[6].choices,['Wood surface']);assert.equal(state.key.position.surfaces[0].shape,0);assert.equal(state.aim.surfaces[0].shape,0);
@@ -21,7 +23,7 @@ act(24,10,43);act(21,1,state.key.profile);assert.equal(state.key.values[10],43);
 act(30);assert.equal(writes.length,baseline);assert(states.some(s=>s.includes('executionPreview')));
 act(37,18,101);assert.equal(state.key.values[0],18);assert.equal(state.key.values[1],101);
 // Drive the real editor event path: a 3D hit places and auditions this draft.
-act(13,1,1);act(31,1);editor._pulso_ui_frame();
+act(13,1,1);act(31,1);editor._pulso_ui_scene_mode(1);editor._pulso_ui_frame();
 const previews=()=>states.filter(s=>s.includes('executionPreview'));
 let hit=null;const beforePreview=previews().length;
 for(let y=155;y<515&&!hit;y+=16)for(let x=44;x<620&&!hit;x+=16){

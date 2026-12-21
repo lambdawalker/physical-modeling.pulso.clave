@@ -22,6 +22,14 @@ int main(){
         editor.keyEditor.sceneEdit=true;display.paint({1120,800},editor,camera,-1,true);
         assert(editor.keyEditor.guide.visible&&editor.keyEditor.guide.part==0);
         auto at=editor.keyEditor.guide.at(editor.keyEditor.guide.anchorX,editor.keyEditor.guide.anchorY);assert(at.face==0);
+        // HTML renders only the mesh. Its picking map must still be rebuilt
+        // without drawing native controls over the browser-owned canvas.
+        const auto pixels=display.screen.data;editor.keyEditor.guide.clear();
+        editor.projectExecution(display,camera,true,false);
+        assert(display.screen.data==pixels&&editor.keyEditor.guide.part==0);
+        assert(std::any_of(editor.keyEditor.guide.pixels.begin(),editor.keyEditor.guide.pixels.end(),[](auto p){return p.p.face==0;}));
+        // Refresh the marker after the non-painting projection.
+        display.paint({1120,800},editor,camera,-1,true);
         auto saved=editor.book().recipe(0);int writes=0;auto write=[&](int,float){++writes;};
         const auto& guide=editor.keyEditor.guide;const int x=guide.anchorX,y=guide.anchorY;
         // Both primary and secondary clicks place and audition the isolated draft.

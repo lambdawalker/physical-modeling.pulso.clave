@@ -822,15 +822,16 @@ struct Workshop {
             int var=variationFor(bell,i);if(var>=0&&!canonical::retired(var))playDial(j,true).paint(g,input,var,a[var],0,100,{"%"},controller(var));}
         g.button({826,482,244,55},"Edit key execution");
     }
-    void draw(ui::Painter& g,madera::Pose& camera,bool activeNote,bool modelView){
-        if(keyEditor.open()&&modelView&&!picking){
-            keyEditor.project(g,ui::stage,book(),[&](auto& guide,pm::play::Kind kind){
-                madera::Mesh mesh;
-                mesh.capture=true;
-                mesh.build(camera);
-                guide.patches(mesh,kind);
-            });
+    void projectExecution(ui::Painter& g,madera::Pose& camera,bool modelView,bool paint=true){
+        if(keyEditor.open()&&keyEditor.sceneEdit&&modelView&&!picking){
+            auto b=book();keyEditor.ensure(b);keyEditor.guide.begin(ui::stage,keyEditor.draft.part);
+            madera::Mesh mesh;mesh.capture=true;mesh.build(camera);
+            keyEditor.guide.patches(mesh,b.type(keyEditor.draft.part));
+            if(paint)keyEditor.guide.paint(g,keyEditor.point(b));
         }else keyEditor.guide.clear();
+    }
+    void draw(ui::Painter& g,madera::Pose& camera,bool activeNote,bool modelView){
+        projectExecution(g,camera,modelView);
         drawContent(g,camera,activeNote,modelView);
         if(stripVisible())studioPanel.paint(g,micStrip());
     }
