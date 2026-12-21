@@ -41,7 +41,7 @@ jobs:
 
   packages:
     needs: dependencies
-    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@714e5c9294daad0d5f7cee2e8a14561e4aab31e0
+    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@0760005ca35f4058be7a24f1f40f9465f3f3bcef
     with:
       product: Madera
       slug: madera
