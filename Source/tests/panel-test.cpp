@@ -14,17 +14,23 @@ int main(){
   assert(keyboard.limit>=0);
  }
  // Local Art axes are X length, Y height/depth, Z across the block.
- // At minimum clearance, front and overhead capsules must remain outside it.
+ // Both capsules use the same physical cm scale as that rendered body.
  for(int profile:{0,1,12,19}){
-  w.a[6]=profile;w.a[32]=3;w.a[33]=0;w.rack=false;
+  w.a[6]=profile;w.a[33]=0;w.rack=false;
   auto surface=w.book().surface(0,0);auto kind=bells[profile].kind;
   assert(surface.shape==(rod(kind)?pm::execution::SurfaceShape::rectangle:pm::execution::SurfaceShape::superellipse));
   if(!rod(kind))assert(std::abs(surface.exponent-(kind==Temple?2:2/.17))<1e-12);
-  auto& mic=w.studioPanel.values.slot[0];mic[pm::dsp::studio::polarA]=1;mic[pm::dsp::studio::azA]=0;
-  for(int elevation:{0,90}){
-   mic[pm::dsp::studio::elA]=elevation;madera::Pose p;w.shape(p,0);
-   assert(p.pickup[0].active);
-   assert(std::abs((elevation?p.pickup[0].position.y-p.depth:p.pickup[0].position.z-p.width)-.30)<1e-5);
+  auto& mic=w.studioPanel.values.slot[0];mic[pm::dsp::studio::polarA]=mic[pm::dsp::studio::polarB]=1;
+  mic[pm::dsp::studio::azA]=mic[pm::dsp::studio::azB]=0;
+  for(int elevation:{0,90})for(int cm:{3,30,120}){
+   w.a[32]=cm;mic[pm::dsp::studio::cmB]=cm+10;
+   mic[pm::dsp::studio::elA]=mic[pm::dsp::studio::elB]=elevation;madera::Pose p;w.shape(p,0);
+   auto size=shellSize(w.a);double unitsPerCm=20*p.length/size.length;
+   for(int j=0;j<2;j++){
+    assert(p.pickup[j].active);
+    double clearance=elevation?p.pickup[j].position.y-p.depth:p.pickup[j].position.z-p.width;
+    assert(std::abs(clearance-(cm+10*j)*unitsPerCm)<1e-5);
+   }
   }
  }
  // Main-map variation is a transient audition override, separate from profiles.

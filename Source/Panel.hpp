@@ -381,8 +381,8 @@ struct Workshop {
         p.lip=std::clamp(float((v[20]*.5+a[gestureId(b,lipRadius)]-std::min(recipe[maderaexec::X],127-recipe[maderaexec::X])*size.length/127.)/std::max(1.f,v[20]*.5f)),0.f,1.f);
         p.slide=recipe[maderaexec::Speed]/300.;p.bloom=recipe[maderaexec::ReleaseOn];
         p.micDistance=v[32];p.micAngle=v[33];
-        studioPanel.place(p,b,v[33],v[32],p.mic,
-            {size.length/20,size.depth/20,size.width/20},10./scale,1);
+        studioPanel.placePhysical(p,b,v[33],v[32],p.mic,
+            {size.length/20,size.depth/20,size.width/20},10./scale);
         p.heat=unsigned(v[39]);p.wear=v[26];p.scuff=v[22];
         auto ratios=profileRatios(b);
         p.pitchRatio=ratios[0];p.decayRatio=ratios[1];
