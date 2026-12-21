@@ -38,6 +38,8 @@ int main(){
   recipe(*a,lo);recipe(*b,hi);
   const double d=delta(render(*a),render(*b));if(d<1e-7)std::fprintf(stderr,"Inactive execution: %s %.9g\n",specs[f].name,d);assert(d>1e-7);
  }
+ // Shared implement variation has one live owner and changes contact response.
+ for(int field:{frictionId,flexId}){auto plain=make(),varied=make();Recipe q=base;q.set(Speed,100);recipe(*plain,q);recipe(*varied,q);varied->setParameterValue(Depths::id(200+field),100);assert(delta(render(*plain),render(*varied))>1e-7);}
  // Native draft edits and audition never write the saved bank. Cancel discards.
  Workshop w;auto b=w.book();auto before=std::vector<float>(w.executionData,w.executionData+size);
  w.keyEditor.choose(60,0);w.keyEditor.ensure(b);w.keyEditor.draft.edit(Angle,42);w.keyEditor.audition=true;

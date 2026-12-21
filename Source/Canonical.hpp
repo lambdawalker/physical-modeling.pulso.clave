@@ -10,7 +10,7 @@ inline bool retired(int id){
  if((id>=extension&&id<standId)||(id>=extraParts&&id<extraGrid)){int f=(partAlias(id)-extension)%perBell;return f==releaseId||f==doubleId||f==glanceId||f==bleedId;}
  if(id>=spaceId&&id<=roomPan)return true;
  if(id>=164&&id<=169)return true;
- if(Depths::depth(id)||Depths::mapping(id))return true;
+ if(Depths::depth(id)||Depths::mapping(id)){int f=Depths::source(id);return f!=200+frictionId&&f!=200+flexId;}
  if(id>=Depths::end&&id<Executions::first)return true;
  return false;
 }

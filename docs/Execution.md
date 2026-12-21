@@ -11,7 +11,7 @@ Ctrl-click a piano key or hold it on a touch screen. The native and HTML editors
 | Execution profile | Length and around/across impact coordinates; rotated ellipse or rectangle variation; MIDI or fixed velocity and variation; impact angle and variation; tip, shoulder or shaft contact; tangential speed and direction; follow-through acceleration; withdrawal acceleration and onset |
 | Execution profile | Supporting-hand pressure, area and position; closing delay, duration and curve; release delay, duration, remaining pressure and curve; press without impact |
 | Instrument slot | Body geometry, material, tuning, damping, support mount, edge radius and cavity geometry; striker material, mass, diameter, effective hardness, flex and friction |
-| Instrument slot | Tuning, decay, hardness and output variation, shown on the outer ring of their shared control |
+| Instrument slot | Tuning, decay, hardness, output, flex and friction variation, shown on the outer ring of their shared control |
 | Recording | Microphone placement, polar pattern and capsule model, two paths, alignment, polarity, delay and output mix; Studio room, EQ, compression, reverb and echo |
 
 For a clave, length runs along the rod and around runs around its circumference. For a block, the same chart runs along and across its striking surface. Supporting-hand coordinates control spatial modal damping. They do not add a second strike. Cavity settings belong to hollow bodies; they do not simulate a hand-size or palm-opening switch.
@@ -20,7 +20,7 @@ Impact velocity and angle determine normal contact energy and compression. Tange
 
 Recontacts are the bounded result of normal separation, restitution, follow-through and withdrawal. The shared contact solver allows at most eight dissipative contacts within 120 ms. There is no extra-hit level, repeat probability, fixed secondary-hit delay or named-technique multiplier. Center, End, Damped, Rim, Low tap, Side, Ghost, High tap and Hold are initial physical recipes. MIDI, factory phrases, sequencer cells and surface audition all resolve recipes through this path.
 
-CC1 is a transient supporting-hand pressure override and does not rewrite a saved profile. Existing explicit MIDI-learn assignments to retained parameters remain available. Factory position, angle and gesture CC paths are retired. The HTML MIDI panel and native CC badges edit the same routing.
+CC1 is a transient supporting-hand pressure override for the sounding voice and does not rewrite a saved profile. Existing explicit MIDI-learn assignments to retained parameters remain available. Factory position, angle and gesture CC paths are retired. The HTML MIDI panel and native CC badges edit the same routing.
 
 ## State and sound compatibility
 

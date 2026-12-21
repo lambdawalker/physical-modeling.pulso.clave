@@ -4,6 +4,9 @@
 #include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include "vendor/pulso/common/include/pm/ui/strike_pad.hpp"
+// Shared namespaces and the canonical parameter catalog must be global in DPF.
+#include "Execution.hpp"
+#include "vendor/pulso/common/include/pm/ui/execution_editor.hpp"
 #include <vector>
 #ifdef MADERA_PORTABLE_UI
 #include "Art.hpp"
@@ -418,7 +421,8 @@ class Editor final : public UI {
         if(!dragging)return false;
         if(!rotated&&abs(x-downX)+abs(y-downY)<4)return true;
         rotated=true;
-        if(e.mod&kModifierShift){pose.pan.x+=x-downX;pose.pan.y+=y-downY;}
+        if(e.mod&kModifierControl)pose.zoom=std::clamp(pose.zoom*std::exp(-.008f*(y-downY)),.55f,1.65f);
+        else if(e.mod&kModifierShift){pose.pan.x+=x-downX;pose.pan.y-=y-downY;}
         else{pose.yaw+=(x-downX)*.012f;pose.pitch=std::clamp(pose.pitch+(y-downY)*.01f,-1.45f,1.45f);}
         downX=x;downY=y;dirty=true;return true;
     }

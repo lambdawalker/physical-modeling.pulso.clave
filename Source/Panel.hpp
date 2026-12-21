@@ -202,10 +202,11 @@ struct Workshop {
     float* values(){return a+base();}
     int id(int row)const{
         constexpr int map[][7]={{},{23,24,25,26,27,28,29},{18,19,20,2,21,22,30},
-            {164,165,166,167,168,169,170},{38,31,32,33,34,35,171},{160,161,162,163,37,36,4},{},
+            {164,165,166,167,168,169,170},{4,31,32,33,34,35,171},{160,161,162,163,170,36,4},{},
             {208,209,210,211,standId,layoutId,linkId},{212,213,214,221,215,216,tempId},
-            {217,32,33,218,219,220,38},{spaceId,roomId,roomDistance,roomWidth,roomPan,34,171},
+            {217,32,33,218,219,220,4},{spaceId,roomId,roomDistance,roomWidth,roomPan,34,171},
             {claveId,fillId,styleId,sequenceMode,chainLength,161,162}};
+        if(page==2){const int implement[]={base()+18,base()+19,base()+20,base()+2,part(bell,flexId),part(bell,frictionId),-1};return implement[row];}
         if(page==8){const int texture[]={part(bell,frictionId),part(bell,flexId),gestureId(bell,lipRadius),gestureId(bell,portArea),gestureId(bell,cupVolume),part(bell,dentId),part(bell,asymId)};return texture[row];}
         if(page>=14){
             const int extraRows[][7]={
@@ -379,6 +380,51 @@ struct Workshop {
         double seconds=materials[materialOf(v)].life/materials[bells[profile].material].life*(fit?a[main+2]:bells[profile].seconds)/(100*(1+v[26]*.012));
         return {hz,seconds};
     }
+    static bool storedValueValid(int i,float value){
+        if(!std::isfinite(value))return false;
+        if(i>=maderaexec::first)return value==maderaexec::clean(i,value);
+        if(i>=maderaexec::modelStart){int f=i-maderaexec::modelStart;
+            if(f>=pm::model::fields)return value>=0&&value<=(f==pm::model::peakHz?24000:1);
+            const auto& k=pm::model::specs[f];bool integer=pm::model::toggle(f)||k.choices||f==pm::model::restSlot||f==pm::model::mode;
+            return value>=k.low&&value<=(f==pm::model::restSlot?float(maxSlots):k.high)&&(!integer||value==std::round(value));
+        }
+        namespace fx=pm::dsp::studio;int f=i-parameterCount;
+        if(f<fx::microphone){const auto& k=fx::specs[f];return value>=k.lo&&value<=k.hi&&(f!=fx::bypass||value==std::round(value));}
+        f-=fx::microphone;const auto& k=f<fx::globalCount?fx::extra[f]:fx::strip[(f-fx::globalCount)%fx::localCount];
+        return value>=k.lo&&value<=k.hi&&(!(k.toggle||k.choices)||value==std::round(value));
+    }
+    void writeKit(FILE* f)const{
+        fprintf(f,"104\n");
+        for(int i=0;i<total;i++)fprintf(f,"%.9g\n",meter(i)?0.:a[i]);
+        for(int i=Depths::first;i<parameterCount;++i)fprintf(f,"%.9g\n",a[i]);
+        for(int i=parameterCount;i<maderaexec::first;i++)fprintf(f,"%.9g\n",i>=studioPanel.options.base?studioPanel.options.v[i-studioPanel.options.base]:studioPanel.read(i));
+        for(float v:executionData)fprintf(f,"%.9g\n",v);
+    }
+    template<class Write>void readKit(FILE* f,bool fit,Write write){
+        int start=fit?cal:0;
+        float data[maderaexec::end]{};int version=0;
+        bool ok=fscanf(f,"%d",&version)==1&&(fit?version==221:version==100||version==101||version==102||version==103||version==104);
+        int end=fit?legacyMap:total;
+        for(int i=start;ok&&i<end;i++){
+            auto k=spec(i);
+            ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]>=k.low&&data[i]<=k.high;
+        }
+        if(version==101||version==102||version==103||version==104)for(int i=Depths::first;ok&&i<(version==101?Depths::end:version==102?Executions::first:parameterCount);++i)
+            ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]==clean(i,data[i]);
+        if(version==104)for(int i=parameterCount;ok&&i<maderaexec::end;i++)
+            ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&storedValueValid(i,data[i]);
+        if(ok){int tail;do{tail=fgetc(f);}while(tail!=EOF&&std::isspace(static_cast<unsigned char>(tail)));ok=tail==EOF;}
+        fclose(f);
+        if(!ok){message="Invalid file";return;}
+        for(int i=start;i<end;i++)if(!meter(i))write(i,data[i]);
+        if(!fit){for(int i=Depths::first;i<parameterCount;++i)write(i,data[i]);
+            if(version==104)for(int i=parameterCount;i<maderaexec::first;i++)write(i,data[i]);
+            for(int i=maderaexec::first;i<maderaexec::end;i++)write(i,version==104?data[i]:0);
+        }
+        clampSelection();
+        if(fit)write(base()+36,1);
+        message=fit?"Measured modes loaded":"Kit loaded";
+    }
     template<class Write>void library(int row,Write write){
         if(row==0){slot=slot%8+1;return;}
         if(row==5||row==6){
@@ -415,34 +461,10 @@ struct Workshop {
         if(!f){message=save?"Cannot save slot":"File missing or unreadable";return;}
         int start=fit?cal:0;
         if(save){
-            fprintf(f,"104\n");
-            for(int i=0;i<total;i++)fprintf(f,"%.9g\n",meter(i)?0.:a[i]);
-            for(int i=Depths::first;i<parameterCount;++i)fprintf(f,"%.9g\n",a[i]);
-            for(int i=parameterCount;i<maderaexec::first;i++)fprintf(f,"%.9g\n",i>=studioPanel.options.base?studioPanel.options.v[i-studioPanel.options.base]:studioPanel.read(i));
-            for(float v:executionData)fprintf(f,"%.9g\n",v);
+            writeKit(f);
             message=fclose(f)?"Save failed":"Kit saved";return;
         }
-        float data[maderaexec::end]{};int version=0;
-        bool ok=fscanf(f,"%d",&version)==1&&(fit?version==221:version==100||version==101||version==102||version==103||version==104);
-        int end=fit?legacyMap:total;
-        for(int i=start;ok&&i<end;i++){
-            auto k=spec(i);
-            ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]>=k.low&&data[i]<=k.high;
-        }
-        if(version==101||version==102||version==103||version==104)for(int i=Depths::first;ok&&i<(version==101?Depths::end:version==102?Executions::first:parameterCount);++i)
-            ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]==clean(i,data[i]);
-        if(version==104)for(int i=parameterCount;ok&&i<maderaexec::end;i++)
-            ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&(i<maderaexec::first||data[i]==maderaexec::clean(i,data[i]));
-        fclose(f);
-        if(!ok){message="Invalid file";return;}
-        for(int i=start;i<end;i++)if(!meter(i))write(i,data[i]);
-        if(!fit){for(int i=Depths::first;i<parameterCount;++i)write(i,data[i]);
-            if(version==104)for(int i=parameterCount;i<maderaexec::first;i++)write(i,data[i]);
-            for(int i=maderaexec::first;i<maderaexec::end;i++)write(i,version==104?data[i]:0);
-        }
-        clampSelection();
-        if(fit)write(base()+36,1);
-        message=fit?"Measured modes loaded":"Kit loaded";
+        readKit(f,fit,write);
     }
     static ui::Rect choice(int i){
         return {28+i/pickerRows*pickerWidth,86+i%pickerRows*pickerHeight,pickerWidth-6,pickerHeight-4};
@@ -602,7 +624,10 @@ struct Workshop {
             return false;
         }
         for(int j=0;j<8;j++)if(ui::tab(j).contains(x,y)){
-            pointPad.open=false;bool more=page>=7&&page<14;page=j==7?(more?0:7):j+(more?7:0);return true;
+            pointPad.open=false;bool more=page>=7&&page<14;page=j==7?(more?0:7):j+(more?7:0);
+            if(page==3){studioPanel.open=studioPanel.expanded=true;studioPanel.sectionIndex=2;page=0;}
+            else if(page==10){studioPanel.open=true;studioPanel.expanded=false;studioPanel.page=pm::ui::StudioPanel::space;page=0;}
+            return true;
         }
         if(page==12){
             int i=at(x,y);
@@ -856,13 +881,6 @@ struct Workshop {
         if(page==12||page==13){studioDraw(g);return;}
         if(page>=14){
             keyEditor.choose(noteForAction(a,bell*5),bell);keyEditor.ensure(book());keyEditor.paint(g,input,book());return;
-            int mode=int(a[gestureId(bell)]);
-            char text[64];snprintf(text,sizeof text,"<   %s   >",gestureNames[mode]);
-            g.button(gestureSelect,text,mode!=OriginalHit);
-            const char* status=page==14&&!hasBloom(mode)?"Select Bloom or Edge + Bloom":
-                page==15&&(mode==OriginalHit||mode==HandBloom)?"Select an edge gesture":
-                "Gesture";
-            g.text(664,90,learn!=-1?message:status,teal);
         }
         if(page==5)g.button(sideAction,a[legacyMap]==3?"Patterns 54-59":a[legacyMap]==1?"Legacy MIDI 56":a[legacyMap]==0?"Split MIDI 60":"C4  /  MIDI 60");
         if(page==1)g.button(sideAction,"Reset body");

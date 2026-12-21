@@ -29,7 +29,7 @@ struct Voice {
     pm::engines::strike::ContactSequence contacts;
     unsigned nextContact=0,contactAge=0;
     double contactSpan=2,contactScale=1,contactAngle=0,contactHardness=.72,contactFriction=.12;
-    double contactWidth=100,contactLength=100,hitHardness=72,hitGain=1;
+    double contactWidth=100,contactLength=100,hitHardness=72,hitGain=1,hitFlex=12,hitFriction=12;
     double handX=64,handY=64,handAreaValue=50;
 
     float* gesture=nullptr;
@@ -145,8 +145,8 @@ struct Voice {
     double prevGrip=-1;
     double prevHz=0,prevDecay=0,prevRate=0,gain=0;
     void configure(double rate){
-        if(prevGrip==p[8]&&previous==profile&&prevHz==p[0]&&prevDecay==p[1]&&prevRate==rate)return;
-        previous=profile;prevGrip=p[8];prevHz=p[0];prevDecay=p[1];prevRate=rate;
+        if(previous==profile&&prevHz==p[0]&&prevDecay==p[1]&&prevRate==rate)return;
+        previous=profile;prevHz=p[0];prevDecay=p[1];prevRate=rate;
         const auto& b=bells[profile];
         const auto& mat=materials[materialOf(p)];
         const auto& native=materials[b.material];
@@ -188,7 +188,7 @@ struct Voice {
                     life=b.seconds*m.life*stick.life;
                     amp=b.level*m.amplitude*stick.level*native.brightness;
                 }
-                shape=std::sqrt((p[20]/20.)*(60./p[19]))*stick.speed*(1.-.002*(ext[flexId]-12));
+                shape=std::sqrt((p[20]/20.)*(60./p[19]))*stick.speed*(1.-.002*(hitFlex-12));
             }
             double temp=air?.00172:-.00021;
             shape*=1+temp*(all[tempId]-20)+.00032*(ext[asymId]-5)*(i%2?1:-1)
@@ -258,9 +258,9 @@ struct Voice {
         const bool measured=p[36]&&measurement[1]>0;
         const double tip=materials[materialOf(p)].contact*(bells[profile].kind==Temple?1.65:.86);
         const double compression=(measured?.00005+.00075*soft*soft:tip*(.000049+.00079*soft*soft)*(1.2-.3*velocity))*
-            std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*(1+.006*ext[flexId])*(1+.32*oblique)*(1+.2*execution[ContactPoint]);
+            std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*(1+.006*hitFlex)*(1+.32*oblique)*(1+.2*execution[ContactPoint]);
         contactSpan=std::clamp(rate*compression,2.,511.);contactScale=std::sqrt(p[19]/60.)*hitGain;
-        contactFriction=ext[frictionId]*.01;
+        contactFriction=hitFriction*.01;
         auto geometry=shellSize(p);contactLength=geometry.length;
         contactWidth=rod(bells[profile].kind)?pi*geometry.width:geometry.width;
         pm::engines::strike::ContactMotion motion;
@@ -456,7 +456,7 @@ struct Engine {
                 std::fill_n(delays[b],2048,0.f);studio.reset(b);v.previousSample=0;
             }
         }
-        a[i]=clean(i,x);crossDirty=true;
+        a[i]=clean(i,x);if(canonical::retired(i))return;crossDirty=true;
         if(slotOf(i)>=0){if(fieldOf(i)==18)presetChanges|=1u<<slotOf(i);if(fieldOf(i)==2)hardnessWrites|=1u<<slotOf(i);}
         if(i>=gestureStart){
             if(gestureField(i)==handArea||gestureField(i)==portArea||gestureField(i)==cupVolume)voices[(i-gestureStart)/gestureFields].prevRate=0;
@@ -491,6 +491,8 @@ struct Engine {
         // Shared body/implement variation has one owner and is sampled once.
         auto vary=[&](int field,int depth){auto c=controls[field];return randomizer[b].apply(v.p[field],c.low,c.high,v.p[depth]);};
         v.tuneScale=vary(0,10)/v.p[0];v.timeScale=vary(1,11)/v.p[1];
+        v.hitFlex=randomizer[b].apply(v.ext[flexId],parts[flexId].low,parts[flexId].high,a[Depths::id(200+flexId,b)]);
+        v.hitFriction=randomizer[b].apply(v.ext[frictionId],parts[frictionId].low,parts[frictionId].high,a[Depths::id(200+frictionId,b)]);
         v.hitHardness=vary(2,12);v.hitGain=std::pow(10.,(vary(4,15)-v.p[4])/20.);
         v.prevRate=0;v.configure(rate);
         if(!recipe[Action]&&studio.options.kind!=pm::model::legacy){

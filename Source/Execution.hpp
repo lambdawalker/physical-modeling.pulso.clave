@@ -150,7 +150,8 @@ struct Book:pm::play::Book {
  bool used(int p)const{if(legacyAuthored(p))return true;for(int f=0;f<words;f++)if(extra[id(p,f)-first])return true;for(int l=0;l<13;l++)if(layoutUsed(l))for(int n=0;n<128;n++){auto r=routeAt(l,n);if(r.assigned()&&r.index==p)return true;}return false;}
  int profileCount()const{return 16;}
  int layoutCount()const{return 13;}
- pm::execution::Schema schema(int)const{
+ std::string partName(int part)const{char label[128];const int index=int((data-base)[baseFor(part)+6]);std::snprintf(label,sizeof label,"%d: %s",part+1,bells[std::clamp(index,0,int(bellCount)-1)].name);return label;}
+ pm::execution::Schema schema(int part)const{
   static const char* const groups[]={"Impact position","Impact","Motion","Support hand","Release"};
   static const auto descriptors=[](){std::array<Spec,Fields> out{};std::copy_n(specs,Fields,out.begin());
    static const char* const velocity[]={"From MIDI","Fixed"},*const shapes[]={"Ellipse","Rectangle"},*const curves[]={"Linear","Fast","S-curve"},*const zones[]={"Tip","Shoulder","Shaft"},*const actions[]={"Impact","Hold only"};
@@ -161,7 +162,9 @@ struct Book:pm::play::Book {
    for(int f:{CloseCurve,ReleaseCurve}){out[f].choices=curves;out[f].choiceCount=3;}
    for(int f:{CloseOn,ReleaseOn})out[f].toggle=true;
    return out;}();
-  return {descriptors.data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,-1},Action,"A stick strikes a clave or block while the supporting hand controls its loss."};
+  static const auto round=[](){auto out=descriptors;out[Y].name="Around circumference";out[HandY].name="Support around";return out;}();
+  const auto& selected=rod(bells[int((data-base)[baseFor(part)+6])].kind)?round:descriptors;
+  return {selected.data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,-1},Action,"A stick strikes a clave or block while the supporting hand controls its loss."};
  }
  pm::execution::Preview preview(const Recipe& q)const{
   const double duration=std::max(100.,(q[CloseOn]?q[CloseDelay]+q[CloseTime]:0)+(q[ReleaseOn]?q[ReleaseDelay]+q[ReleaseTime]:0));
