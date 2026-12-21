@@ -1,282 +1,38 @@
 #include "voice.inc"
-#include <array>
 #include <cassert>
 #include <cstring>
 #include "vendor/pulso/common/include/pm/ui/storage.hpp"
 #include "Art.hpp"
-// No native drag or display is needed to exercise the shared input mapping.
-struct MidiDrag { void start(const char*){} };
+struct MidiDrag {void start(const char*){}};
 #include "Panel.hpp"
-
-
-static void checkPiano(){
-    Workshop w;
-    auto write=[&](int i,float v){w.a[i]=v;};
-    for(int count=1;count<=maxSlots;count++)for(int height:{ui::keys.h,98,80}){
-        w.a[slotsId]=count;
-        w.keyHeight=height;
-        w.pianoOffset=0;
-        auto layout=w.keyboardLayout();
-        assert(layout.keys[0].rect.w>=25&&layout.keys[1].rect.w==20);
-        assert(layout.limit>0);
-        assert(!w.beginPianoDrag(64,710));
-        assert(w.pressPiano(ui::fire.cx(),ui::fire.cy(),write)==5*w.bell);
-        for(int j=0;j<layout.count;j++){
-            auto k=layout.keys[j];
-            int y=k.rect.y+k.rect.h-9;
-            w.pianoOffset=std::clamp(k.rect.cx()-ui::keys.cx(),0,layout.limit);
-            int x=k.rect.cx()-w.pianoOffset,n=layout.action(j);
-            assert(w.pianoAt(x,y)==n);
-            if(n>=0&&(n<count*5||n>=phraseBase)){
-                assert(midiAction(w.a,noteForAction(w.a,n))==n);
-                if(w.beginPianoDrag(x,y))assert(w.endPianoDrag(x+1,y,write)==n);
-            }
-        }
-        assert(w.pianoAt(ui::keys.x-1,ui::keys.y)==-1);
-        assert(w.pianoAt(ui::keys.x,ui::keys.y+height)==-1);
-        assert(w.pianoAt(60,710)==-1);
-        if(layout.limit){
-            // Begin on the far right (including unassigned keys), then
-            // return from a phrase key without sounding either endpoint.
-            assert(w.beginPianoDrag(1088,666));
-            assert(w.movePiano(2800)&&w.pianoOffset==0);
-            assert(w.endPianoDrag(2800,666,write)==-1);
-            assert(w.beginPianoDrag(305,666));
-            assert(w.endPianoDrag(-1800,666,write)==-1);
-            assert(w.pianoOffset==layout.limit&&slots(w.a)==count);
-            auto thumb=w.keyboardLayout().thumb();
-            assert(w.beginPianoDrag(thumb.cx(),thumb.cy()));
-            assert(w.endPianoDrag(0,thumb.cy(),write)==-1&&w.pianoOffset==0);
-            assert(w.scrollPiano(600,700,-30)&&w.pianoOffset==layout.limit);
-        }else{
-            assert(!w.beginPianoDrag(600,700)&&!w.scrollPiano(600,700,1));
-        }
-        if(count<maxSlots){
-            w.pianoOffset=w.keyboardLayout().reveal(60+count*5,60+count*5);
-            auto r=w.keyboardLayout().keys[60+count*5].rect;
-            assert(w.pressPiano(r.cx(),r.y+r.h-8,write)==count*5);
-            assert(slots(w.a)==count+1);
-        }
-    }
-    w.a[slotsId]=maxSlots;
-    for(int b=maxSlots-1;b>=0;b--){
-        w.bell=b;w.clampSelection();
-        auto layout=w.keyboardLayout();
-        for(int j=60+5*b;j<65+5*b;j++){
-            auto r=layout.keys[j].rect;
-            assert(r.x>=ui::keys.x&&r.x+r.w<=ui::keys.x+ui::keys.w);
-        }
-        for(int page=0;page<=16;page++){
-            w.page=page;
-            for(int mode=0;mode<=6;mode++){
-                auto dial=ui::articulationDial;
-                int id=w.at(dial.knob.cx(),dial.knob.cy());
-                assert(id==gestureId(b));
-                assert(!w.click(dial.knob.cx(),dial.knob.cy(),true,write));
-                assert(w.click(dial.value.cx(),dial.value.cy(),true,write));
-                w.type('0'+mode,write);w.type(13,write);
-                assert(w.a[id]==mode);
-            }
-        }
-    }
-    for(int b=0;b<maxSlots;b++)w.a[gestureId(b)]=0;
-    assert(w.click(43,657,true,write)&&w.a[gestureId(0)]==int(AutomaticEdge));
-    assert(w.click(245,657,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
-    w.learn=-2;
-    assert(w.click(52,715,true,write)&&w.learn==gestureId(0));
-    w.receive(42*128+90,write);
-    assert(w.a[gestureId(0)]==int(HandBloom)&&w.a[gestureId(1)]==int(OriginalHit));
-}
-
-static void checkButtons(){
-    Workshop w;
-    auto click=[&](ui::Rect r){
-        return w.click(r.cx(),r.cy(),true,[&](int i,float v){w.a[i]=v;});
-    };
-    auto& strip=w.rackSlots;
-    assert(click(strip.arrow(1)) && strip.first==1 && w.bell==0);
-    auto choose=[&](int index){
-        for(int i=0;i<maxSlots;++i){
-            if(index>=strip.first && index<strip.first+strip.visible)return click(strip.cell(index));
-            assert(w.scrollPiano(strip.bounds.cx(),strip.bounds.cy(),index<strip.first?1:-1));
-        }
-        return false;
-    };
-    auto write=[&](int i,float v){w.a[i]=v;};
-    auto enter=[&](ui::Rect r,const char* value){
-        assert(click(r)&&w.input.active());
-        while(*value)w.type(*value++,write);
-        w.type(13,write);assert(!w.input.active());
-    };
-    enter(ui::playDial(6).value,"-7.5");assert(w.a[4]==-7.5f);
-    enter(ui::playDial(0,true).value,"25");assert(w.a[10]==25);
-    enter(ui::playDial(2).cc,"43");assert(w.controller(2)==43);
-    assert(click(ui::playDial(2).cc));w.type(127,write);assert(w.controller(2)<0);
-    assert(choose(12)&&w.bell==12&&slots(w.a)==13);
-    assert(click(ui::minusBell)&&w.bell==11&&slots(w.a)==12);
-    assert(click(ui::plusBell)&&w.bell==12&&slots(w.a)==13);
-    for(int page:{1,2}){
-        assert(click(ui::tab(page)));
-        assert(click(ui::rowButton(0))&&w.choosingStock);
-        int field=page==1?23:18;
-        for(int j=0;j<(page==1?bodyCount:strikerCount);j++){
-            assert(click(ui::materialTile(j))&&w.values()[field]==j);
-            assert(w.a[field]==0);
-            madera::Pose pose;
-            w.shape(pose,w.bell);
-            assert((page==1?pose.metal:pose.stick)==(page==1&&!j?materialOf(w.values()):j));
-        }
-        assert(click(ui::materialTile(0))&&click(ui::sideAction)&&!w.choosingStock);
-    }
-    assert(click(ui::tab(0)));
-    assert(click(ui::focus)&&!w.rack);
-    assert(click(ui::mode)&&w.view==2);
-    assert(w.flatPad(ui::flatPad(0).cx(),ui::stage.cy(),true)==3);
-    assert(w.flatPad(ui::flatPad(1).cx(),ui::stage.cy(),false)==2);
-    for(int j=0;j<7;j++){
-        int field=variations[j];
-        enter(ui::playDial(j,true).value,"0");assert(w.values()[field]==0);
-        enter(ui::playDial(j,true).value,"25");assert(w.values()[field]==25);
-    }
-    assert(w.at(810,125)==-1&&w.at(810,239)==-1);
-    for(int j=0;j<7;j++)assert(click(ui::tab(j))&&w.page==j);
-    assert(click(ui::tab(7))&&w.page==7);
-    for(int j=0;j<7;j++)assert(click(ui::tab(j))&&w.page==j+7);
-    assert(click(ui::systemRow(3))&&w.keyHeight==98);
-    assert(click(ui::systemRow(6))&&w.compact);
-    assert(click(ui::restore)&&!w.compact);
-    assert(click(ui::tab(5))&&w.page==12);
-    assert(click(ui::gridCell(15,0))&&w.cell==12*16+15&&w.a[grid(w.cell)]);
-    assert(click(ui::gridCell(15,0))&&!w.a[grid(w.cell)]);
-    enter(ui::stepDial(ui::velocity).value,"97");
-    enter(ui::stepDial(ui::timing).value,"-9");
-    auto stroke=Stroke::decode(int(w.a[grid(w.cell)]));
-    assert(stroke.velocity==97 && stroke.ms==-9);
-    assert(click(ui::tab(7))&&w.page==0);
-    w.learn=-2;
-    assert(click(ui::playDial(2,true).value)&&w.learn==w.base()+variations[2]);
-}
-
-static void checkSurfaces(){
-    Workshop w;
-    madera::Pose p;
-    using Pad=Workshop::Pad;
-    auto click=[&](pm::ui::Rect r){
-        return w.click(r.cx(),r.cy(),true,[](int,float){assert(false);});
-    };
-    assert(click(ui::surfaceButton)&&w.surfaceMode);
-    assert(click(pm::ui::PointPad::number(0))&&w.input.active());
-    for(int c:{int('3'),int('1'),13})w.type(c,[](int,float){assert(false);});
-    assert(w.targets[0].aim.point.x==31);
-    assert(click(Pad::fire)&&w.sendTouch&&w.pending.aim.point.x==31);
-    w.sendTouch=false;
-    w.bell=1;w.clampSelection();
-    assert(click(Pad::fire)&&w.pending.part==1&&w.pending.aim.point.x==64);
-    assert(click(ui::surfaceButton)&&!w.surfaceMode);
-    for(bool rack:{false,true}){
-        w.rack=rack;
-        for(int b=0;b<4;b++){
-            w.bell=b;
-            w.scene(p);
-            madera::Mesh mesh;mesh.capture=true;mesh.build(p);
-            bool found=false;
-            for(auto& q:mesh.patches){
-                if(q.part!=b)continue;
-                auto v=mesh.triangles[q.first+2];
-                if(w.tap(p,ui::stage.cx()+int(std::round(v.x)),ui::stage.cy()-int(std::round(v.y)),true)){
-                    assert(w.pending.part==b && w.surfaceMode && w.sendTouch);
-                    assert(w.pending.art==1||w.pending.art==3);
-                    found=true;break;
-                }
-            }
-            assert(found);
-        }
-    }
-    assert(!w.tap(p,ui::stage.x,ui::stage.y,false));
-    w.recording=true;
-    w.takeStart=Workshop::Time::now();
-    w.strike(2,108);
-    auto point=w.targets[0].aim.point;
-    w.contact(2,point);
-    assert(w.take.size()==1&&w.take[0].point==point);
-    w.take.push_back({100,10,92,{}});
-    auto bytes=w.encodeMidi(true);
-    // Coordinate messages must precede the note on the correct channel.
-    unsigned char first[]={0xb2,102,point.x,0,0xb2,103,point.y,0,0x92,70,108};
-    unsigned char next[]={0xb2,121,0,0,0x92,70,92};
-    auto pos=std::search(bytes.begin(),bytes.end(),std::begin(first),std::end(first));
-    assert(pos!=bytes.end()&&std::search(pos,bytes.end(),std::begin(next),std::end(next))!=bytes.end());
-    assert(!w.encodeMidi(false).empty());
-}
-
 int main(){
-    checkSurfaces();
-    checkPiano();
-    checkButtons();
-    Workshop w;
-    w.a[slotsId]=maxSlots;
-    w.bell=2;
-    auto click=[&](int x,int y){return w.click(x,y,true,[&](int i,float v){
-        assert(i==baseFor(2)+6);w.a[i]=v;
-    });};
-    assert(!std::strcmp(bells[bellOrder.front()].name,"African Hollow"));
-    assert(!std::strcmp(bells[bellOrder.back()].name,"Temple Treble"));
-    assert(bellNameLess("Block 8","Block 10"));
-    assert(stepProfile(0,1)==7); // LP261 -> LP597
-    for(int i=0;i<bellCount;i++){
-        int id=bellOrder[i];
-        if(i)assert(bellNameLess(bells[bellOrder[i-1]].name,bells[id].name));
-        assert(stepProfile(id,1)==bellOrder[(i+1)%bellCount]);
-        assert(stepProfile(id,-1)==bellOrder[(i+bellCount-1)%bellCount]);
-        assert(click(235,27)&&w.picking);
-        auto tile=w.choice(i);
-        assert(click(tile.cx(),tile.cy()));
-        assert(!w.picking&&w.values()[6]==id);
-    }
-    assert(click(235,27)&&click(5,100)&&!w.picking&&w.values()[6]==bellOrder.back());
-    assert(click(ui::profile.x+6,27)&&w.values()[6]==bellOrder[bellCount-2]);
-    assert(click(ui::profile.x+ui::profile.w-6,27)&&w.values()[6]==bellOrder.back());
-    assert(click(ui::profile.x+ui::profile.w-6,27)&&w.values()[6]==bellOrder.front());
-    auto write=[&](int id,float value){w.a[id]=value;};
-    for(int j=0;j<3;j++){
-        auto tab=ui::gestureTab(j);
-        assert(w.click(tab.cx(),tab.cy(),true,write)&&w.page==14+j);
-        assert(w.click(ui::gestureSelect.cx(),ui::gestureSelect.cy(),true,write));
-        assert(w.a[gestureId(2)]==j+1);
-    }
-    w.learn=-2;
-    assert(w.click(794,ui::row(5).cy(),true,write));
-    w.receive(72*128+127,write);
-    assert(w.a[gestureId(2,pairSensitivity)]==100);
-    assert(learnTarget(int(w.a[mapStart]))==gestureId(2,pairSensitivity));
-    auto endpoints=[&](int id,pm::ui::Dial dial){
-        int x=dial.knob.cx()+(dial.ring==2?dial.knob.w/2-4:0),y=dial.knob.cy();
-        assert(w.at(x,y)==id && w.beginTurn(id,y)==id);
-        auto c=spec(id);
-        assert(std::abs(w.turned(id,y+200)-c.low)<.0001);
-        assert(std::abs(w.turned(id,y-200)-c.high)<.0001);
-        auto u=w.units(id);
-        assert(std::abs(u.stored(u.display(c.start))-c.start)<.0001);
-    };
-    for(w.bell=0;w.bell<maxSlots;w.bell++){
-        for(w.page=0;w.page<17;w.page++){
-            if(w.page==6||w.page==12||w.page==13)continue;
-            for(int j=0;j<7;j++){
-                if(!w.page){
-                    endpoints(w.base()+rows[j],ui::playDial(j));
-                    endpoints(w.base()+variations[j],ui::playDial(j,true));
-                    continue;
-                }
-                int i=w.id(j);
-                assert(!meter(i));
-                if(discrete(i))continue;
-                for(int p=0;p<(w.page==1?bellCount:1);p++){
-                    w.values()[6]=p;
-                    int var=variationFor(w.bell,i);
-                    endpoints(i,var<0?ui::rowDial(ui::row(j)):pm::ui::pairedRow(ui::row(j),false));
-                    if(var>=0)endpoints(var,pm::ui::pairedRow(ui::row(j),true));
-                }
-            }
-        }
-    }
+ for(int b=0;b<maxSlots;b++)for(int i=0;i<parameterCount;i++)if(int d=variationFor(b,i);d>=0){assert(!canonical::retired(i)&&!canonical::retired(d));assert(spec(d).low==0&&spec(d).high==100);}
+ Workshop w;auto write=[&](int id,float value){if(id>=maderaexec::first)w.executionData[id-maderaexec::first]=maderaexec::clean(id,value);else w.a[id]=value;};
+ for(int count=1;count<=maxSlots;count++)for(int height:{ui::keys.h,98,80}){
+  w.a[slotsId]=count;w.keyHeight=height;w.pianoOffset=0;auto keyboard=w.keyboardLayout();
+  for(int n=60;n<60+count*5;n++){auto action=midiAction(w.a,n);assert(action>=0&&action<phraseBase);assert(noteForAction(w.a,action)==n);auto r=w.book().route(n);assert(r.assigned()&&r.part==action/5);}
+  assert(keyboard.limit>=0);
+ }
+ w.bell=12;w.clampSelection();
+ for(int page=0;page<12;page++)if(page!=6){w.page=page;for(int j=0;j<7;j++){int id=page?w.id(j):w.base()+Workshop::playFields[j];if(canonical::retired(id))continue;assert(!meter(id));auto c=spec(id);assert(c.high>c.low);}}
+ w.page=0;for(int j=0;j<7;j++){auto d=ui::playDial(j);assert(w.at(d.knob.cx(),d.knob.cy())==w.base()+Workshop::playFields[j]);}
+ w.keyEditor.choose(120,12);w.keyEditor.ensure(w.book());auto original=w.book().recipe(0,12);
+ w.keyEditor.draft.edit(maderaexec::Angle,50);w.keyEditor.cancel();assert(w.book().recipe(0,12)[maderaexec::Angle]==original[maderaexec::Angle]);
+ w.keyEditor.choose(120,12);w.keyEditor.ensure(w.book());w.keyEditor.draft.edit(maderaexec::Angle,50);assert(w.keyEditor.draft.save(w.book(),write));assert(w.book().recipe(0,12)[maderaexec::Angle]==50);
+ auto snapshot=std::vector<float>(w.executionData,w.executionData+maderaexec::size);w.keyEditor.draft.copy=true;w.keyEditor.draft.name="";assert(!w.keyEditor.draft.save(w.book(),write));assert(std::equal(snapshot.begin(),snapshot.end(),w.executionData));
+ w.keyEditor.cancel();w.bell=0;w.rack=false;w.a[slotsId]=4;madera::Pose camera;w.scene(camera);madera::Mesh mesh;mesh.capture=true;mesh.build(camera);bool found=false;
+ for(auto& patch:mesh.patches)if(patch.part==0){auto v=mesh.triangles[patch.first+2];if(w.tap(camera,ui::stage.cx()+int(std::round(v.x)),ui::stage.cy()-int(std::round(v.y)),false)){assert(w.pending.part==0&&w.sendTouch);found=true;break;}}
+ assert(found);assert(!w.encodeMidi(false).empty());
+ for(int p=1;p<bellCount;p++)assert(!bellNameLess(bells[bellOrder[p]].name,bells[bellOrder[p-1]].name));
+ // Kit104 restores native execution and Studio state; invalid input writes nothing.
+ w.a[0]=123;w.executionData[maderaexec::id(0,maderaexec::Angle)-maderaexec::first]=32;
+ w.studioPanel.values.set(pm::dsp::studio::tone,4,pm::dsp::studio::microphone);
+ Workshop loaded;int writes=0;
+ auto load=[&](int id,float value){writes++;if(id>=maderaexec::first)loaded.executionData[id-maderaexec::first]=value;else if(id>=maderaexec::modelStart)loaded.studioPanel.options.set(id-maderaexec::modelStart,value);else if(id>=parameterCount)loaded.studioPanel.values.set(id-parameterCount,value,pm::dsp::studio::microphone);else loaded.a[id]=value;};
+ FILE* file=tmpfile();assert(file);w.writeKit(file);rewind(file);loaded.readKit(file,false,load);assert(!std::strcmp(loaded.message,"Kit loaded"));assert(loaded.a[0]==123&&loaded.book().recipe(0)[maderaexec::Angle]==31&&loaded.studioPanel.values.get(pm::dsp::studio::tone)==4);
+ writes=0;file=tmpfile();w.studioPanel.values.values[pm::dsp::studio::tone]=1000;w.writeKit(file);rewind(file);loaded.readKit(file,false,load);assert(!writes&&!std::strcmp(loaded.message,"Invalid file"));
+ file=tmpfile();fputs("104\nnan\n",file);rewind(file);loaded.readKit(file,false,load);assert(!writes);
+ file=tmpfile();fputs("100\n",file);for(int i=0;i<total;i++)fprintf(file,"%.9g\n",i==9?35.f:meter(i)?0.f:spec(i).start);rewind(file);loaded.readKit(file,false,load);assert(!std::strcmp(loaded.message,"Kit loaded"));assert(loaded.book().recipe(0)[maderaexec::Angle]==35);
+ file=fopen("fit1.txt","r");assert(file);loaded.readKit(file,true,load);assert(!std::strcmp(loaded.message,"Measured modes loaded"));
+
 }

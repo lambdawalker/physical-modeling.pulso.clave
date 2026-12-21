@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MIT
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const root=path.resolve(process.argv[2]);
+const {default:create}=await import(pathToFileURL(path.join(root,'editor.js')));
+let state,writes=[],states=[];
+const editor=await create({wasmBinary:fs.readFileSync(path.join(root,'editor.wasm')),onLayout:x=>state=x,onParameter:(...x)=>writes.push(x),onPiano(){},onMidi(){},onState:(...x)=>states.push(x)});
+const act=(id,value=0,other=0)=>{editor._pulso_ui_action(id,value,other);editor._pulso_ui_layout(0);};
+editor._pulso_ui_init(1120,800,48000);editor._pulso_ui_layout(1);
+assert(state.count>0&&state.catalog.groups.Play.includes('0'));
+assert(!Object.values(state.catalog.groups).flat().includes('3'));
+assert.equal(state.studio.modeMesh.rows.length,19);assert(state.recording.fields.model_a);
+act(90,1);assert.equal(state.recording.polar.points.length,97);
+act(20,60);assert.equal(state.key.specs.length,33);assert.equal(state.key.preview.points.length,101);
+assert.equal(state.key.specs[7].selector,9);assert.equal(state.key.position.xVariation,2);
+const baseline=writes.length;
+act(24,10,43);act(21,1,state.key.profile);assert.equal(state.key.values[10],43);assert.equal(writes.length,baseline);
+act(30);assert.equal(writes.length,baseline);assert(states.some(s=>s.includes('executionPreview')));
+act(37,18,101);assert.equal(state.key.values[0],18);assert.equal(state.key.values[1],101);
+act(20,-1);act(20,60);assert.notEqual(state.key.values[10],43);
+act(24,10,43);act(29);assert.equal(state.key,null);assert(writes.length>baseline);
+act(20,60);assert.equal(state.key.values[10],43);act(20,-1);
+act(90,2);assert.equal(state.work.cells.length,state.count*16);
+act(50,0);act(53,-6);assert.equal(state.work.cells[0].ms,-6);
+editor._pulso_ui_destroy();console.log('Madera native schema, graphs, isolated audition, assignment, save/cancel and sequencer actions passed');

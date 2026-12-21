@@ -41,7 +41,7 @@ jobs:
 
   packages:
     needs: dependencies
-    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@01a32024a1b160bcd0ea0146e9d8596305949ebb
+    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@c6a320e3019fcd165a482e985271f16f250e99b3
     with:
       product: Madera
       slug: madera
@@ -66,3 +66,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: dist
         run: ../scripts/publish-release.sh "$GITHUB_REF_NAME"
+

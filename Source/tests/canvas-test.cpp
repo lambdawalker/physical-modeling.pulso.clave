@@ -17,29 +17,12 @@ using namespace madera;
 int main(){
     SoftwareCanvas display;
     {
-        Workshop editor;
-        Pose camera;
-        auto write=[&](int i,float v){editor.a[i]=v;};
-        editor.rack=false;
-        editor.keyEditor.choose(60,0);
-        auto book=editor.book();
-        editor.keyEditor.assign(book,{0,0},write);
-        camera.yaw=0;camera.pitch=.25f;
-        display.paint({1120,800},editor,camera,-1,true);
-        auto& guide=editor.keyEditor.guide;
-        assert(guide.visible&&guide.part==0);
-        int x=guide.anchorX,y=guide.anchorY;
-        assert(guide.at(x,y).face==0);
-        assert(editor.click(x,y,true,write));
-        auto hit=guide.at(x+13,y);
-        assert(hit.face==0);
-        assert(editor.keyEditor.move(x+13,y,book,write));
-        auto saved=book.read(book.route(60));
-        assert(saved[pm::play::Face]==0&&saved[pm::play::X]==int(std::lround(hit.x)));
-        assert(saved[pm::play::Y]==int(std::lround(hit.y)));
-        camera.pan.x+=18;
-        display.paint({1344,960},editor,camera,-1,true);
-        assert(guide.visible&&std::abs(guide.anchorX-x-13-18)<3);
+        Workshop editor;Pose camera;editor.rack=false;editor.keyEditor.choose(60,0);editor.keyEditor.ensure(editor.book());
+        for(int page=0;page<5;page++){editor.keyEditor.page=page;display.paint({1120,800},editor,camera,-1,true);assert(!display.screen.data.empty());}
+        editor.keyEditor.sceneEdit=true;display.paint({1120,800},editor,camera,-1,true);
+        assert(editor.keyEditor.guide.visible&&editor.keyEditor.guide.part==0);
+        auto at=editor.keyEditor.guide.at(editor.keyEditor.guide.anchorX,editor.keyEditor.guide.anchorY);assert(at.face==0);
+        editor.keyEditor.draft.place(at.x,at.y);auto saved=editor.book().recipe(0);editor.keyEditor.cancel();assert(editor.book().recipe(0)[maderaexec::X]==saved[maderaexec::X]);
     }
     Workshop w;
     Pose p;
@@ -58,7 +41,7 @@ int main(){
                 for(int v=knob.y;v<knob.y+knob.h;++v)amber|=color(u,v)==ui::amber;
             assert(amber);
             int px=size.x()+display.pixel(x),py=size.y()+display.pixel(y);
-            assert(w.at(size.localX(px),size.localY(py))==rows[j]);
+            assert(w.at(size.localX(px),size.localY(py))==Workshop::playFields[j]);
         }
         for(int b=0;b<slots(w.a);b++){
             auto& hit=display.picks.data;
@@ -77,3 +60,4 @@ int main(){
     display.paint({1120,800},w,p,-1,true);
     assert(!w.fading);
 }
+

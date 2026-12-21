@@ -27,8 +27,8 @@ constexpr Control gestureControls[]={
     {"Edge wear","lip_wear","%",0,100,0},
     {"Double sensitivity","pair_sensitivity","%",0,100,50},
     {"Gesture CCs 22-26","gesture_ccs","",0,1,1},
-    {"Palm / port opening","port_area","%",5,100,50},
-    {"Air volume","cup_volume","%",45,200,100}
+    {"Port opening","port_area","%",5,100,50},
+    {"Cavity volume","cup_volume","%",45,200,100}
 };
 static_assert(sizeof(gestureControls)/sizeof(*gestureControls)==gestureFields);
 constexpr int total=gestureStart+maxSlots*int(gestureFields);
@@ -61,3 +61,4 @@ constexpr int learnTarget(int code){
     return n>=0&&gestureStart+n<total?gestureStart+n:-1;
 }
 static_assert((learnKey(total-1)+1)*128+127<=131071);
+

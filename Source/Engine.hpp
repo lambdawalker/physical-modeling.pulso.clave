@@ -1,6 +1,7 @@
 #pragma once
 #include "vendor/pulso/common/include/pm/dsp/studio.hpp"
 #include "vendor/pulso/common/include/pm/dsp/radiation.hpp"
+#include "vendor/pulso/common/include/pm/dsp/cross_pickup.hpp"
 #include <cstdint>
 #include <cmath>
 #include <chrono>
@@ -8,6 +9,10 @@
 #include <algorithm>
 constexpr double pi = 3.141592653589793;
 #include "Controls.hpp"
+#include "Execution.hpp"
+#include "Canonical.hpp"
+#include "vendor/pulso/common/include/pm/engines/strike/contact.hpp"
+#include "vendor/pulso/common/include/pm/engines/strike/excitation.hpp"
 #include "vendor/pulso/common/include/pm/engines/strike/aim.hpp"
 namespace xy=pm::engines::strike::hand;
 #include "Timbre.hpp"
@@ -16,11 +21,17 @@ constexpr int modeOrder[]={1,2,2,3,4,3,5,4,6,5,7,6,8,9,10,11};
 #include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
 using pm::dsp::Resonator;
 using pm::dsp::ContactBand;
-#include "vendor/pulso/common/include/pm/dsp/rack_gestures.inc"
+
 struct Voice {
     xy::Location contact{}; // Captured once per primary hit including any rebound.
-    Opening opening;
-    LipContact edge;
+    maderaexec::Envelope opening;
+    maderaexec::Recipe execution;
+    pm::engines::strike::ContactSequence contacts;
+    unsigned nextContact=0,contactAge=0;
+    double contactSpan=2,contactScale=1,contactAngle=0,contactHardness=.72,contactFriction=.12;
+    double contactWidth=100,contactLength=100,hitHardness=72,hitGain=1,hitFlex=12,hitFriction=12;
+    double handX=64,handY=64,handAreaValue=50;
+
     float* gesture=nullptr;
     double sensitivity[16]{},muteLoss[16]{};
     void moveGrip(double value){
@@ -57,32 +68,23 @@ struct Voice {
     }
     void damp(int note,double rate){
         lastNote=note;
-        bool held=note==57||note==59;
         int mount=mountFor(profile,ext);
-        double support=mount==0?1.5+.069*ext[tensionId]+.058*ext[padId]:
-            mount==1?2+20*std::exp(-double(age)/(.001*rate*ext[releaseId])):.35;
-        double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
+        double support=mount==0?1.5+.069*ext[tensionId]+.058*ext[padId]:mount==1?2:.35;
         for(int j=0;j<16;j++){
-            double x=.08+.38*p[30]*.01;
-            double shape=rod(bells[profile].kind)?beamShape(j/2,x):std::cos(pi*(j%5+1)*x);
+            const double x=.016+.968*handX/127.,across=(handY-64)/63.;
+            double shape=rod(bells[profile].kind)?beamShape(j/2,x):std::cos(pi*(j%5+1)*x)*std::cos(pi*.5*(1+j%3)*across);
             double weight=.55+1.42*shape*shape;
+            if(rod(bells[profile].kind))weight*=.8+.2*std::cos(2*pi*handY/127.+(j%2?pi/2:0));
             if(j==6||j==7)weight=1.25-.64*x;
             if(j>=8&&j<=10)weight*=.7;
-            double loss=support*(.72+.45*weight)+.09*ext[dentId];
-            const double stop=(j==6||j==7?190:145)*(.74+.4*weight);
-            if(opening.active){
-                double area=gesture[handArea]*.01;
-                sensitivity[j]=(32+34*area)*weight;
-                muteLoss[j]=stop*(.19+.27*area);
-            }else loss+=76*weight*grip*grip+(held?stop:0.);
-            damping[j]=note==60?choke:std::exp(-loss/rate);
+            sensitivity[j]=(32+34*handAreaValue*.01)*weight;
+            damping[j]=std::exp(-(support*(.72+.45*weight)+.09*ext[dentId])/rate);
         }
     }
-    void excite(int note,double position,double angle,double velocity,double hardness){
-        bool rim=note==57||note==58;
-        bool muted=note==57||note==59;
+    void excite(int,double position,double angle,double velocity,double hardness){
+
         auto k=bells[profile].kind;
-        double x=rim?.04+.16*position:.5-.38*position;
+        double x=.5-.38*position;
         double across=0,theta=0;
         if(contact.face){
             x=contact.x/127.;
@@ -103,9 +105,9 @@ struct Voice {
             double normal;
             if(j==6||j==7){
                 // A cupped palm or open slit radiates most with a free strike.
-                normal=(.55+.52*std::sin(pi*x))*(muted?.28:1.)*(1-.5*p[8]*.01);
+                normal=(.55+.52*std::sin(pi*x));
             }else if(j>=8&&j<=10){
-                normal=(rim?1.22:.91)*(.84+.35*hardness)*std::cos((j-8)*.4+position);
+                normal=(.91+.31*std::abs(2*x-1))*(.84+.35*hardness)*std::cos((j-8)*.4+position);
             }else if(rod(k)){
                 normal=-1.64*beamShape(order,x);
                 if(j%2)normal*=.82+.74*cut;
@@ -113,7 +115,7 @@ struct Voice {
                 double tongue=std::sin(pi*x*(1+order));
                 double flank=std::cos(pi*x*(1+order));
                 normal=j%2?flank+.36*tongue:tongue+.19*flank;
-                if(k==Slit&&rim&&j==1)normal*=1.65;
+                if(k==Slit&&j==1)normal*=1+.65*std::pow(std::abs(2*x-1),4);
             }
             if(contact.face){
                 if(rod(k)){
@@ -132,7 +134,7 @@ struct Voice {
             double accent=bright?(.36+.99*velocity*velocity)*(.55+.76*hardness):1.;
             double tangent=std::sin((j+1)*x*pi);
             coupling[j]=accent*(normal*std::cos(angle)+.35*cut*tangent);
-            if(muted)coupling[j]*=bright?1.07:.76;
+
         }
     }
     bool spatialMic=false;
@@ -143,8 +145,8 @@ struct Voice {
     double prevGrip=-1;
     double prevHz=0,prevDecay=0,prevRate=0,gain=0;
     void configure(double rate){
-        if(prevGrip==p[8]&&previous==profile&&prevHz==p[0]&&prevDecay==p[1]&&prevRate==rate)return;
-        previous=profile;prevGrip=p[8];prevHz=p[0];prevDecay=p[1];prevRate=rate;
+        if(previous==profile&&prevHz==p[0]&&prevDecay==p[1]&&prevRate==rate)return;
+        previous=profile;prevHz=p[0];prevDecay=p[1];prevRate=rate;
         const auto& b=bells[profile];
         const auto& mat=materials[materialOf(p)];
         const auto& native=materials[b.material];
@@ -186,7 +188,7 @@ struct Voice {
                     life=b.seconds*m.life*stick.life;
                     amp=b.level*m.amplitude*stick.level*native.brightness;
                 }
-                shape=std::sqrt((p[20]/20.)*(60./p[19]))*stick.speed*(1.-.002*(ext[flexId]-12));
+                shape=std::sqrt((p[20]/20.)*(60./p[19]))*stick.speed*(1.-.002*(hitFlex-12));
             }
             double temp=air?.00172:-.00021;
             shape*=1+temp*(all[tempId]-20)+.00032*(ext[asymId]-5)*(i%2?1:-1)
@@ -201,149 +203,74 @@ struct Voice {
         }
         damp(lastNote,rate);
     }
-    void strike(int note,double velocity,double rate,bool secondary=false,xy::Location point={}) {
-        if(!secondary)contact=note==60?xy::Location{}:point;
-        awake=int(rate*8);
-        double forceGain=1;
-        if(!secondary){
-            bounce=0;
-            if(note!=60){
-                // A rest lets the arm recover, but does not switch which
-                // stroke comes next. Chokes and mallet bounces don't count.
-                if(age>rate*.65)runLength=0;
-                ++repeat;
-                double speed=std::max(0.,1-age/(rate*.55));
-                double fatigue=g[9]*.004*std::min(1.,runLength/31.);
-                ++runLength;
-                double alternating=g[4]*((repeat&1)?.001:-.0045);
-                double momentum=g[7]*.0035*speed*lastVelocity;
-                double accent=g[8]*.010*(velocity-.6);
-                age=0;
-                // Keep the velocity used for contact time and UI in range.
-                // Preserve excess impulse even at maximum MIDI velocity.
-                double impulse=velocity*(1+alternating)*(1+momentum)*(1+accent)*(1-fatigue);
-                velocity=std::clamp(impulse,.001,1.);
-                forceGain=impulse/velocity;
-                lastVelocity=velocity;
-                memory=.8*memory+.2*noise();
-                rebound=p[21]*.003;
-                if(ext[doubleId]&&noise()+1<ext[doubleId]*.02){
-                    rebound=.38+.11*noise();bounce=int(rate*(.043+.012*noise()));
-                }else if(p[21]>0)bounce=int(rate*(.018+.00032*p[19]+.00015*p[22]));
-            }
-        }
-        energy=velocity*velocity*p[37]*.01;
-        auto vary=[&](int field,int depth,double draw){
-            const auto& k=controls[field];
-            return pm::dsp::varied(p[field],k.low,k.high,note==60?0.:p[depth],draw);
-        };
-        // Preserve the correlation between adjacent placements.
-        if(note!=60) drift=.68*drift+.32*noise();
-        double position=std::clamp(.01*vary(3,7,.62*drift+.38*noise())+player.dy/127.,0.,1.);
-        position+=memory*g[5]*.005+((repeat&1)?-1:1)*g[4]*.0012;
-        // Blend each alternating stroke toward its preceding placement error.
-        double& bias=remembered[repeat&1];
-        if(repeat>2)position+=(p[3]*.01+bias-position)*g[6]*.009;
-        position=std::clamp(position,0.,1.);
-        if(contact.face)position=std::abs(2*contact.x/127.-1);
-        else if(!secondary&&note!=60)bias=position-p[3]*.01;
-
-        const double angle=vary(9,13,noise())*pi/180.+player.tilt;
-        // Consume independent random draws even when a depth is zero.
-        double hardness=std::clamp(.01*vary(2,12,noise())-responseModel.soft,0.,1.);
-        hardness=std::min(1.,hardness*strikers[int(p[18])].hardness*(1-.004*p[22]));
-        double hitDb=vary(4,15,noise())-p[4];
-        if(note!=60){
-            double pitch=vary(0,10,noise())/p[0];
-            double duration=vary(1,11,noise())/p[1];
-            gripOffset=(vary(8,14,noise())-p[8])*.01;
-            if(tuneScale!=pitch||timeScale!=duration){
-                tuneScale=pitch;timeScale=duration;
-                prevRate=0;
-                configure(rate);
-            }
-        }
-        if(!secondary){
-            opening.active=false;
-            edge={};
-            if(note!=60){
-                if(hasBloom(int(gesture[gestureMode]))){
-                    double draw=gesture[openingVar]?noise():0.;
-                    opening.start(gesture,std::clamp(.01*p[8]+gripOffset,0.,1.),draw,note==57||note==59);
-                }
-                edge.prepare(gesture,ext,position,angle,velocity);
-            }
-        }
-        double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
-        response=unsigned(hardness*255+.5)|(unsigned(grip*255+.5)<<8)|
-            (unsigned(128+std::lround(hitDb*127/54))<<16);
-        ring=unsigned(p[0]*tuneScale+.5)|(unsigned(p[1]*timeScale*10+.5)<<10);
-        damp(note,rate);
-        // Pack the actual contact position and angle into the hidden UI meter.
-        hitCode=((hitCode^1024u)&1024u) | ((note>=56 && note<=60 ? note-56 : 0)<<7)
-                | unsigned(velocity*127+.5) | (unsigned(position*127+.5)<<11)
-                | (unsigned((angle*180/pi+15)*.5+.5)<<18);
-        contactBand.remaining=0;
-        if(note==60){
-            for(auto& frame:impacts)for(double& f:frame)f=0;
-            return;
-        }
-        excite(note,position,angle,velocity,hardness);
-        bool measured=p[36]&&measurement[1]>0;
+    // Resolve each impact at its own location; geometry changes modal coupling
+    // continuously, and a physical separation/return creates any further contact.
+    void deposit(const pm::engines::strike::ContactEvent& event,double rate){
+        const auto anchor=contact;
+        double x=anchor.x+127000*event.x/contactLength;
+        double y=anchor.y+127000*event.y/contactWidth;
+        if(rod(bells[profile].kind))y=std::fmod(y+127*100,127.);
+        if(x<0||x>127||y<0||y>127){nextContact=contacts.count;return;}
+        contact.x=uint8_t(std::lround(x));contact.y=uint8_t(std::lround(y));
+        const double position=std::abs(2*contact.x/127.-1);
+        excite(56,position,contactAngle,lastVelocity,contactHardness);
+        double margin=std::min(x,127-x)*contactLength/127.;
+        if(!rod(bells[profile].kind))margin=std::min(margin,std::min(y,127-y)*contactWidth/127.);
+        const double footprint=.5*p[20]*(1+.35*execution[maderaexec::ContactPoint]);
+        const double overlap=std::clamp((footprint+gesture[lipRadius]-margin)/std::max(.1,footprint),0.,1.);
+        const double slide=std::tanh(event.tangentSpeed/(event.normalSpeed+.05));
+        const double strength=contactScale*event.normalSpeed*.5;
         for(int j=0;j<16;j++){
-            coupling[j]*=1+energy*(j+1)*.086;
-            if(measured&&j<8){
-                // Normalize the reference open stroke at the default placement.
-                double ref=1.;
-                coupling[j]=(.95+.22*coupling[j])*(velocity+(1-velocity)*measurement[j*4+3])/std::max(.34,std::abs(ref));
-            }
+            coupling[j]*=(1+energy*(j+1)*.086)*(1+overlap*.4*j/15.);
+            if(p[36]&&measurement[1]>0&&j<8)coupling[j]=(.95+.22*coupling[j])*(lastVelocity+(1-lastVelocity)*measurement[j*4+3]);
         }
-        double onset=.000075;
-        const bool body=note==57||note==58;
-        if(measured)onset=.001*(measurement[32]*velocity+measurement[33]*(1-velocity));
-
-        rise=riseLength=int(rate*onset);
-        const double soft=1.-hardness;
-        // Flexible sticks broaden the contact. A sliding tip excites
-        // tangential modes, including a small slip on a straight strike.
-        double glance=ext[glanceId]*.01,oblique=std::abs(std::sin(angle));
-        double shear=ext[frictionId]*.01*(.16+.38*glance+.46*oblique);
-        const double contact=(1+.006*ext[flexId]+.4*glance)*(1.+.32*oblique);
-        // Shorter contact preserves upper modes in the original shell designs.
+        if(!(p[36]&&measurement[1]>0)){
+            const double core=bells[profile].crack*(.098+.076*overlap);
+            contactBand.start(rate,strength*pickup(12)*materials[materialOf(p)].brightness*
+                (core+.12*slide*contactFriction),contactHardness,position);
+            contactBand.decay=std::exp(-1/(rate*(.00165+.002*slide*contactFriction)));
+        }
+        pm::engines::strike::addPulse(impacts,cursor,coupling,contactSpan,strength,
+            contactFriction*slide,[](unsigned j){return j%2?1:-1;});
+        contact=anchor;
+    }
+    void strike(int,double velocity,double rate,bool=false,xy::Location point={}) {
+        using namespace maderaexec;
+        contacts={};nextContact=contactAge=0;bounce=0;
+        const double previous=opening.active?std::clamp(opening.grip+hand,0.,1.):0;
+        handX=execution[HandX];handY=execution[HandY];handAreaValue=execution[HandArea];hand=gripOffset=0;
+        opening.start(execution,previous);
+        if(execution[Action]){
+            hitCode=((hitCode^1024u)&1024u)|(4u<<7);contactBand.remaining=0;
+            for(auto& frame:impacts)std::fill_n(frame,16,0.);
+            damp(60,rate);return;
+        }
+        contact=point.face?point:xy::Location{xy::head,uint8_t(execution[X]),uint8_t(execution[Y])};
+        awake=int(rate*8);age=0;lastVelocity=velocity;++repeat;
+        contactAngle=execution[Angle]*pi/180.;
+        contactHardness=std::clamp(.01*hitHardness-responseModel.soft,0.,1.);
+        energy=velocity*velocity*p[37]*.01;
+        response=unsigned(contactHardness*255+.5)|(unsigned(execution[Grip]*2.55+.5)<<8)|(128u<<16);
+        ring=unsigned(p[0]+.5)|(unsigned(p[1]*10+.5)<<10);damp(56,rate);
+        hitCode=((hitCode^1024u)&1024u)|unsigned(velocity*127+.5)|(unsigned(contact.x)<<11)|
+            (unsigned((execution[Angle]+15)*.5+.5)<<18);
+        const double soft=1-contactHardness,oblique=std::abs(std::sin(contactAngle));
+        const bool measured=p[36]&&measurement[1]>0;
         const double tip=materials[materialOf(p)].contact*(bells[profile].kind==Temple?1.65:.86);
-        double duration=measured?.00005+.00075*soft*soft:tip*(.000049+.00079*soft*soft)*(1.2-.3*velocity);
-        double samples=std::clamp(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*duration*contact,2.,511.);
-        const double scale=std::sqrt(p[19]/60.)*forceGain*velocity*std::pow(10.,hitDb/20.);
-        const double core=measured?0.:bells[profile].crack*(body?.174:.098);
-        if(edge.depth>0){
-            // The very short high band is the residual of unresolved lip
-            // resonances and a longer friction sound on a sliding contact.
-            double friction=ext[frictionId]*.01;
-            double level=.14+.20*edge.sharp+.15*edge.wear+edge.slide*(.22+.52*friction);
-            contactBand.start(rate,scale*pickup(12)*materials[materialOf(p)].brightness*
-                (core+(level-core)*edge.depth),hardness,position);
-            contactBand.decay=std::exp(-1/(rate*(.007+.007*edge.depth*edge.slide)));
-            double gain=1.-edge.depth*edge.slide*.22;
-            edge.add(impacts,cursor,coupling,samples,rate,scale*gain*edge.depth,position,friction);
-            if(edge.depth>=1.)return;
-        }else if(!measured){
-            contactBand.start(rate,scale*core*pickup(12)*materials[materialOf(p)].brightness,hardness,position);
-            contactBand.decay=std::exp(-1/(rate*(.00165+.002*glance)));
-        }
-        for(int j=1;j<16;j++)
-            coupling[j]*=1+shear*std::min(1.,j*.25)*(j%2?1:-1);
-        // Keep overlapping contact pulses tied to their individual strike locations.
-        // Integrate the half-sine across each sample. Fractional pulse
-        // lengths keep small flex, hardness and diameter changes audible.
-        double start=1.;
-        for(int i=0;i<samples;i++){
-            double end=i+1>=samples?-1.:std::cos(pi*(i+1)/samples);
-            double force=(1-edge.depth)*scale*.5*(start-end);
-            auto& frame=impacts[(cursor+i)&511];
-            double slide=shear*.5*(start+end);
-            start=end;
-            for(int j=0;j<16;j++)frame[j]+=force*coupling[j]*(1+slide*(j%2?1:-1));
-        }
+        const double compression=(measured?.00005+.00075*soft*soft:tip*(.000049+.00079*soft*soft)*(1.2-.3*velocity))*
+            std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*(1+.006*hitFlex)*(1+.32*oblique)*(1+.2*execution[ContactPoint]);
+        contactSpan=std::clamp(rate*compression,2.,511.);contactScale=std::sqrt(p[19]/60.)*hitGain;
+        contactFriction=hitFriction*.01;
+        auto geometry=shellSize(p);contactLength=geometry.length;
+        contactWidth=rod(bells[profile].kind)?pi*geometry.width:geometry.width;
+        pm::engines::strike::ContactMotion motion;
+        motion.normalSpeed=2*velocity;motion.tangentialSpeed=execution[Speed]*.01;
+        motion.direction=execution[Direction]*pi/180.;motion.followThrough=execution[Follow];
+        motion.withdrawAfter=execution[WithdrawAfter]*.001;motion.withdrawal=execution[Withdraw];
+        motion.restitution=.15+.55*contactHardness;motion.friction=contactFriction;motion.contactTime=compression;
+        contacts=pm::engines::strike::resolveContacts(motion);
+        rise=riseLength=int(rate*(measured?.001*(measurement[32]*velocity+measurement[33]*(1-velocity)):.000075));
+        if(contacts.count){deposit(contacts.contacts[0],rate);nextContact=1;}
     }
 
     unsigned heat() const {
@@ -362,18 +289,21 @@ struct Voice {
         radiation={};
         ++age;
 
-        if(bounce&&!--bounce)strike(lastNote,lastVelocity*rebound,rate,true);
-        if(!awake){gain=target;return 0;}
+        ++contactAge;
+        while(nextContact<contacts.count&&contactAge>=contacts.contacts[nextContact].time*rate){
+            const auto event=contacts.contacts[nextContact++];deposit(event,rate);
+        }
+        if(!awake){if(opening.active)opening.advance(1./rate);gain=target;return 0;}
         --awake;
         if(age%128==0&&age<rate*3&&mountFor(profile,ext)==1)damp(lastNote,rate);
         double sum=contactBand.tick();
         radiation={sum,0,0,0};
-        double handWeight=0,closedWeight=0;
+        double handWeight=0;
         if(opening.active){
             opening.advance(1./rate);
             double grip=std::clamp(opening.grip+hand,0.,1.);
             handWeight=grip*std::sqrt(grip)/rate;
-            closedWeight=opening.closed*opening.closed/rate;
+
         }
         energy*=1-90/rate;
         for(int i=0;i<16;i++){
@@ -382,7 +312,7 @@ struct Voice {
             double decay=damping[i];
             if(opening.active){
                 // exp(-x) to third order for small per-sample losses.
-                double x=handWeight*sensitivity[i]+closedWeight*muteLoss[i];
+                double x=handWeight*sensitivity[i];
                 decay*=x<.02?1-x*(1-x*(.5-x/6)):std::exp(-x);
             }
             responseModel.rotate(r.x,r.v,i,r.s);
@@ -395,7 +325,7 @@ struct Voice {
         }
         cursor=(cursor+1)&511;
         gain+=(target-gain)*200/rate;
-        if(cursor==0&&!bounce){
+        if(cursor==0&&nextContact>=contacts.count){
             double remaining=0;
             for(auto& r:bank)remaining+=std::abs(r.x)+std::abs(r.v);
             if(remaining<1e-8&&age>512)awake=0;
@@ -409,9 +339,14 @@ struct Voice {
 };
 struct Engine {
     pm::dsp::studio::Rack<maxSlots> studio{.68,.64,1.36};
+    pm::acoustic::CrossPickup<maxSlots> crossPickup;
+    bool crossDirty=true,migratedRoom=false;
+    unsigned presetChanges=0,hardnessWrites=0,presetUpdates=0;
     pm::engines::strike::StickInput input;
+    pm::audio::EventQueue<maderaexec::Audition,16> drafts;
     pm::play::Controls displacement;
-    pm::play::Book book()const{return Executions::book(a,slots(a));}
+    float executionData[maderaexec::size]{};
+    maderaexec::Book book()const{return maderaexec::book(a,executionData,slots(a));}
     float a[parameterCount]{};
     pm::dsp::Performance randomizer[maxSlots];
     Voice voices[maxSlots];
@@ -419,31 +354,9 @@ struct Engine {
     unsigned gestureChanges[maxSlots]{};
     uint64_t changedCCs=0;
     void performanceCC(int channel,int cc,int value,double rate){
-        if(channel>=slots(a))return;
-        if(cc>=22&&cc<=26&&a[gestureId(channel,gestureCCs)]){
-            int field=gestureCCFields[cc-22],id=gestureId(channel,field);
-            for(int i=mapStart;i<cpuMeter;i++)if(learnTarget(int(a[i]))==id)return;
-            a[id]=gestureCCValue(field,value);
-            gestureChanges[channel]|=1u<<field;
-            return;
-        }
-        for(int j=0;j<3;j++){
-            auto mapping=performanceCCs[j];
-            if(mapping.number!=cc)continue;
-            int id=baseFor(channel)+mapping.field;
-            for(int i=mapStart;i<cpuMeter;++i)if(learnTarget(int(a[i]))==id)return;
-            auto c=controls[mapping.field];
-            float next=c.low+(c.high-c.low)*value/127.f;
-            if(mapping.field==8)voices[channel].moveGrip(next);
-            if(next==a[id])return;
-            a[id]=next;
-            changedCCs|=uint64_t(1)<<(3*channel+j);
-            // Position and angle are sampled at impact. Grip changes loss
-            // immediately without resetting the ringing shell's state.
-            auto& v=voices[channel];
-            if(mapping.field==8){v.prevGrip=next;v.damp(v.lastNote,rate);}
-            return;
-        }
+        // Mod wheel is a live support-hand override; stored recipes stay unchanged.
+        if(channel>=slots(a)||cc!=1)return;
+        auto& v=voices[channel];v.opening.takeover(value/127.);v.damp(v.lastNote,rate);
     }
     double phrasePhase=0,phraseVelocity=1;
     int phraseStep=-1;
@@ -469,23 +382,60 @@ struct Engine {
     }
     double phase=0;
     int64_t step=-1;
-    Engine(){for(int i=0;i<total;i++)a[i]=spec(i).start;activate();}
+    Engine(){for(int i=0;i<total;i++)a[i]=spec(i).start;studio.options.instrumentOwned=true;activate();}
+    unsigned migratedSlots=0;
+    void prepareCross(double rate){
+        crossPickup.begin(rate,slots(a),331.3+.606*a[tempId]);
+        for(int b=0;b<slots(a);b++){
+            const double offset=(b-(slots(a)-1)*.5)*2.2;
+            const double span=std::max(1.,slots(a)*1.1-.22);
+            const double y=.17+(a[layoutId]==1?(b%2?.2:-.2):a[layoutId]==2?.28*std::abs(offset)/span:0);
+            // Art's nominal rack coordinate is 94 mm; placement is in cm.
+            pm::acoustic::Vec center{offset*9.4,y*9.4,0};
+            auto& one=studio.field.input[b];auto& two=studio.other.input[b];
+            crossPickup.place(b,center,one.scene,one.placement,one.cm,one.angle,false,studio.physical(b));
+            crossPickup.place(b,center,one.scene,two.placement,two.cm,two.angle,true,studio.slot[b][pm::dsp::studio::polarB]!=0);
+        }
+        crossPickup.trace();crossDirty=false;
+    }
+    void freezeLegacy(){
+        // A material selection supplies an editable effective-hardness preset.
+        // An explicit hardness write in the same block (state recall) wins.
+        for(int b=0;b<maxSlots;b++)if((presetChanges&(1u<<b))&&!(hardnessWrites&(1u<<b))&&executionData[maderaexec::migrationId(b)-maderaexec::first]){
+            a[baseFor(b)+2]=std::clamp(float(72*strikers[int(a[baseFor(b)+18])].hardness),0.f,100.f);presetUpdates|=1u<<b;
+        }
+        presetChanges=hardnessWrites=0;
+        if(!executionData[maderaexec::migrationId(0)-maderaexec::first]&&a[spaceId]){
+            constexpr int types[]={0,1,2,3,0};
+            studio.global[pm::dsp::studio::space]=types[int(a[spaceId])];
+            studio.global[pm::dsp::studio::impulse]=a[roomId];
+            studio.global[pm::dsp::studio::early]=a[roomId]*.5f;migratedRoom=true;
+        }
+        for(int b=0;b<maxSlots;b++)if(!executionData[maderaexec::migrationId(b)-maderaexec::first]){
+            for(int f=0;f<maderaexec::migrationFields;f++){int source=maderaexec::migrationSources[f];
+                executionData[maderaexec::migrationId(b,f+1)-maderaexec::first]=a[source>=100?gestureId(b,source-100):baseFor(b)+source];}
+            auto* p=a+baseFor(b);p[2]=std::clamp(float(p[2]*strikers[int(p[18])].hardness*(1-.004*p[22])),0.f,100.f);
+            a[baseFor(b)+4]=std::clamp(a[baseFor(b)+4]+a[baseFor(b)+38],controls[4].low,controls[4].high);
+            executionData[maderaexec::migrationId(b)-maderaexec::first]=1;migratedSlots|=1u<<b;
+        }
+    }
     void activate(){
-        studio.clear();
+        studio.clear();crossPickup.clear();crossDirty=true;
         displacement.reset();
         input.reset();
         stopPhrase();phase=0;step=-1;
         meterFrames=0;peakHold=cpuAvg=0;
-        std::fill(room.begin(),room.end(),0);pos=0;bridge=0;
+        pos=0;bridge=0;
         for(auto& d:delays)std::fill_n(d,2048,0);
-        tail[0]=tail[1]=0;
         for(int b=0;b<maxSlots;b++){
             auto& v=voices[b];v=Voice{};v.reset(a,b);randomizer[b].seed(0x30c12,b);
             v.profile=int(v.p[6]);v.seed+=b*17239;
-            v.gain=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
+            v.gain=v.p[35]?0:std::pow(10.,v.p[4]/20.);
         }
     }
     float getParameterValue(int i)const{
+        if(i>=maderaexec::first&&i<maderaexec::end)return executionData[i-maderaexec::first];
+        if(i<0||i>=parameterCount)return 0;
         if(slotOf(i)<0||!meter(i))return a[i];
         auto& v=voices[slotOf(i)];
         if(fieldOf(i)==16&&v.opening.active)
@@ -493,20 +443,21 @@ struct Engine {
         return fieldOf(i)==5?v.hitCode:fieldOf(i)==16?v.response:fieldOf(i)==17?v.ring:v.heat();
     }
     void setParameterValue(int i,float x){
+        if(i>=maderaexec::first&&i<maderaexec::end){executionData[i-maderaexec::first]=maderaexec::clean(i,x);return;}
         if(i>=Depths::end&&i<parameterCount){a[i]=std::isfinite(x)?clean(i,x):0;return;}
         if(i>=Depths::first&&i<parameterCount){a[i]=Depths::clean(i,x);return;}
         if(i<0||i>=total||meter(i)||!std::isfinite(x))return;
         if(i==slotsId&&clean(i,x)!=a[i]){
             for(int b=int(clean(i,x));b<slots(a);b++){
                 auto& v=voices[b];v.wait=v.after=v.bounce=v.awake=0;v.contactBand.remaining=0;
-                v.opening={};v.edge={};
+                v.opening={};v.contacts={};v.nextContact=0;
                 for(auto& m:v.bank)m.x=m.v=0;
                 for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);
                 std::fill_n(delays[b],2048,0.f);studio.reset(b);v.previousSample=0;
             }
         }
-        if(slotOf(i)>=0&&fieldOf(i)==8&&a[i]!=clean(i,x))voices[slotOf(i)].moveGrip(clean(i,x));
-        a[i]=clean(i,x);
+        a[i]=clean(i,x);if(canonical::retired(i))return;crossDirty=true;
+        if(slotOf(i)>=0){if(fieldOf(i)==18)presetChanges|=1u<<slotOf(i);if(fieldOf(i)==2)hardnessWrites|=1u<<slotOf(i);}
         if(i>=gestureStart){
             if(gestureField(i)==handArea||gestureField(i)==portArea||gestureField(i)==cupVolume)voices[(i-gestureStart)/gestureFields].prevRate=0;
             return;
@@ -517,6 +468,7 @@ struct Engine {
         }else if(i>=cal)for(auto& v:voices)v.prevRate=0;
     }
     void radiation(int i){
+        crossDirty=true;
         if(studio.physical(i)){
             auto& v=voices[i];auto size=shellSize(v.p);
             double position=((v.hitCode>>11)&127)/127.;
@@ -525,41 +477,43 @@ struct Engine {
                 rod(bells[v.profile].kind),q.face?q.x/127.:.5-.38*position,q.face?q.y/127.:.5));
         }
     }
-    void hit(int b,int art,double vel,double rate,xy::Location point={},const pm::play::Profile* profile=nullptr){
-        if(b>=slots(a))return;
-        if(art!=4&&studio.options.kind!=pm::model::legacy){
-            auto& v=voices[b];
-            v.player=studio.perform(b);
-            v.responseModel=studio.emitters[b].response;
-            if(v.responseModel.restart){
-                for(auto& m:v.bank)m.x=m.v=0;
-                for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);
-                v.bounce=0;
-            }
+    void hit(int b,int art,double vel,double rate,xy::Location point={},const maderaexec::Recipe* authored=nullptr){
+        if(b<0||b>=slots(a))return;
+        using namespace maderaexec;
+        auto recipe=authored?*authored:book().recipe(Book::legacyProfile(art),b);
+        if(point.face){recipe.set(X,point.x);recipe.set(Y,point.y);}
+        recipe.samplePosition(randomizer[b]);
+        recipe.set(Grip,randomizer[b].apply(recipe[Grip],0,100,recipe[GripVar]));
+        recipe.set(Angle,randomizer[b].apply(recipe[Angle],0,75,recipe[AngleVar]));
+        vel=recipe[Fixed]?recipe[maderaexec::Velocity]/127.:vel;
+        vel=randomizer[b].apply(vel,1./127.,1.,recipe[VelocityVar]);
+        auto& v=voices[b];
+        // Shared body/implement variation has one owner and is sampled once.
+        auto vary=[&](int field,int depth){auto c=controls[field];return randomizer[b].apply(v.p[field],c.low,c.high,v.p[depth]);};
+        v.tuneScale=vary(0,10)/v.p[0];v.timeScale=vary(1,11)/v.p[1];
+        v.hitFlex=randomizer[b].apply(v.ext[flexId],parts[flexId].low,parts[flexId].high,a[Depths::id(200+flexId,b)]);
+        v.hitFriction=randomizer[b].apply(v.ext[frictionId],parts[frictionId].low,parts[frictionId].high,a[Depths::id(200+frictionId,b)]);
+        v.hitHardness=vary(2,12);v.hitGain=std::pow(10.,(vary(4,15)-v.p[4])/20.);
+        v.prevRate=0;v.configure(rate);
+        if(!recipe[Action]&&studio.options.kind!=pm::model::legacy){
+            v.player=studio.perform(b);v.responseModel=studio.emitters[b].response;
+            if(v.responseModel.restart){for(auto& m:v.bank)m.x=m.v=0;for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);}
             vel=std::clamp(vel*v.player.power*v.responseModel.drive,.001,1.);
+            recipe.set(X,v.player.shift(int(recipe[X]),v.player.dx));recipe.set(Y,v.player.shift(int(recipe[Y]),v.player.dy));
         }
-        varyContact(voices[b],a,b,art,point,vel,randomizer[b],[&]{
-            auto& hand=voices[b].player;
-            if(point.face){point.x=hand.shift(point.x,hand.dx);point.y=hand.shift(point.y,hand.dy);}
-            if(point.face)point.face=xy::head; // One continuous chart per body.
-            voices[b].strike(56+art,vel,rate,false,point);
-        },profile);
-        if(art!=4)radiation(b);
-        if(art==4||!studio.options.linked()||!a[163])return;
-        for(int j=0;j<slots(a);j++)if(j!=b){
-            auto& v=voices[j];v.awake=int(rate*6);
-            for(int i=0;i<3;i++){
-                double delta=(voices[b].bank[0].s-v.bank[i].s)*rate/800;
-                v.bank[i].v+=v.bank[i].drive*vel*a[163]*.0008/(1+delta*delta);
-            }
-        }
+        v.execution=recipe;point={xy::head,uint8_t(recipe[X]),uint8_t(recipe[Y])};
+        v.strike(recipe[Action]?60:56,vel,rate,false,point);
+        if(!recipe[Action])radiation(b);
+        if(recipe[Action]||!studio.options.linked()||!a[163])return;
+        for(int j=0;j<slots(a);j++)if(j!=b){auto& target=voices[j];target.awake=int(rate*6);
+            for(int i=0;i<3;i++){double delta=(v.bank[0].s-target.bank[i].s)*rate/800;
+                target.bank[i].v+=target.bank[i].drive*vel*a[163]*.0008/(1+delta*delta);}}
     }
-    std::vector<float> room=std::vector<float>(262144);
     float delays[maxSlots][2048]{};
     unsigned pos=0;
     double cpuAvg=0,peakHold=0;
     int meterFrames=0;
-    double bridge=0,tail[2]{};
+    double bridge=0;
     void groove(int n,double rate,double lead){
         for(int b=0;b<slots(a);b++){
             auto stroke=score(a,n,b,sectionFor(a,n));
@@ -576,24 +530,17 @@ struct Engine {
     template<class Event>
     void run(const float**,float** out,unsigned frames,const Event* events,unsigned count,
              double rate=48000,double bpm=0,double beat=0,bool playing=true,bool multi=false){
+        freezeLegacy();
         changedCCs=0;std::fill_n(gestureChanges,maxSlots,0u);
         auto begin=std::chrono::steady_clock::now();
         double peak=0;
-        constexpr double times[]={0,.017,.031,.063,.081},feedback[]={0,.38,.56,.72,.08};
         studio.bpm=bpm>0?bpm:a[161];studio.begin(rate);
-        int environment;
-        unsigned early,late,wide;
-        double roomL,roomR,transfer,master,phraseIncrement,increment;
+        double transfer,master,phraseIncrement,increment;
         double gain[maxSlots],left[maxSlots],right[maxSlots],width[maxSlots];
         bool running;
         // Learned CCs can precede a note in the same block. Refresh the
         // same cached controls as a host write without restarting the clock.
         auto refresh=[&](unsigned frame){
-            environment=int(a[spaceId]);
-            double distance=a[roomDistance]/343.,spread=a[roomWidth]/34300.;
-            early=unsigned(rate*distance);late=unsigned(rate*(distance+times[environment]));wide=unsigned(rate*spread);
-            double send=environment?a[roomId]*.017/std::sqrt(a[roomDistance]):0;
-            roomL=send*std::sqrt(1-a[roomPan]*.01);roomR=send*std::sqrt(1+a[roomPan]*.01);
             transfer=double(studio.options.linked())*a[linkId]*.000006*(1-.32*a[standId])*(1-.12*a[layoutId]);
             bool sync=a[162]==2&&bpm>0;
             running=a[162]&&(a[162]!=2||playing);
@@ -616,7 +563,7 @@ struct Engine {
                 v.responseModel.update(studio.options,i,rate);
                 studio.prepare(i,int(v.ext[micId]),v.p[32],v.p[33],1,i,331.3+.606*a[tempId]);
                 radiation(i);
-                gain[i]=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
+                gain[i]=v.p[35]?0:std::pow(10.,v.p[4]/20.);
                 if(!v.awake)v.gain=gain[i];
                 left[i]=std::sqrt(1-v.p[31]*.01);right[i]=std::sqrt(1+v.p[31]*.01);
                 width[i]=v.p[34]*.01;
@@ -625,6 +572,7 @@ struct Engine {
         };
         if(followHost&&!playing)stopPhrase();
         refresh(0);
+        if(frames)drafts.drain([&](const maderaexec::Audition& d){hit(d.part,0,d.velocity/127.,rate,{},&d.recipe);});
         if(frames)input.auditions.drain([&](const xy::Touch& tap){
             if(!tap.velocity||tap.part>=slots(a))return;
             auto& voice=voices[tap.part];
@@ -645,14 +593,14 @@ struct Engine {
                 if(s==176&&ev.size>=3&&k==121)input.control(d[0]&15,k,0);
                 if(s==176&&ev.size>=3&&k<120){
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+d[2]);
-                    if(int target=Depths::find(a,k);target>=0){
+                    if(int target=Depths::find(a,k);target>=0&&!canonical::retired(target)){
                         setParameterValue(target,(d[2]&127)*100.f/127.f);
                         continue;
                     }
                     bool mapped=false;
                     for(int j=mapStart;j<cpuMeter;j++){
                         int code=int(a[j]),target=learnTarget(code);
-                        if(target>=0&&code%128==k){
+                        if(target>=0&&!canonical::retired(target)&&code%128==k){
                             setParameterValue(target,learnedValue(target,d[2]&127));
                             if(target>=gestureStart)
                                 gestureChanges[(target-gestureStart)/gestureFields]|=1u<<gestureField(target);
@@ -668,10 +616,12 @@ struct Engine {
                     auto r=book().route(k);
                     if(r.silent())continue;
                     if(r.assigned()){
-                        auto p=displacement.strike(book(),r,d[0]&15,randomizer[r.part]);
-                        xy::Location point{xy::head,(unsigned char)p[pm::play::X],(unsigned char)p[pm::play::Y]};
+                        auto p=book().recipe(r.index,r.part);
+                        displacement.select(book().mode());
+                        p.set(maderaexec::X,p[maderaexec::X]+displacement.delta(d[0]&15,0));
+                        p.set(maderaexec::Y,p[maderaexec::Y]+displacement.delta(d[0]&15,1));
                         voices[r.part].wait=voices[r.part].after=0;
-                        hit(r.part,p[pm::play::Gesture],(d[2]&127)/127.,rate,point,&p);
+                        hit(r.part,0,(d[2]&127)/127.,rate,{},&p);
                         continue;
                     }
                     if(offset>=phraseBase){
@@ -709,7 +659,7 @@ struct Engine {
                 }
                 phase+=increment;
             }
-            double l=0,r=0,raw[maxSlots],sum=0,motion=0;
+            double l=0,r=0,raw[maxSlots],sum=0,motion=0;pm::model::Emission emissions[maxSlots];
             for(int b=0;b<slots(a);b++){
                 auto& v=voices[b];
                 if(v.wait&&!--v.wait){
@@ -722,13 +672,14 @@ struct Engine {
                     v.bank[0].v+=f*(bridge-v.bank[0].v);
                     motion+=v.bank[0].v/std::max(4,slots(a));
                 }
-                raw[b]=v.tick(rate,gain[b]);sum+=raw[b];
+                raw[b]=v.tick(rate,gain[b]);
+                emissions[b]=studio.source(b,raw[b],v.radiation);raw[b]=emissions[b].sum();sum+=raw[b];
             }
             bridge+=.21*(motion-bridge);if(std::abs(bridge)<1e-20)bridge=0;
+            if(crossDirty)prepareCross(rate);crossPickup.push(raw);
             for(int b=0;b<slots(a);b++){
                 auto& v=voices[b];auto m=v.ext;
-                double x=raw[b]+(v.p[35]?0:(sum-raw[b])*m[bleedId]*.003);
-                x=studio.process(b,x,v.radiation);
+                double x=studio.process(b,raw[b],emissions[b],crossPickup.receive(b,false),crossPickup.receive(b,true),true);
                 delays[b][pos&2047]=float(x);
                 x=delays[b][(pos-unsigned(rate*m[delayId]*.001))&2047]*(m[invertId]?-1:1);
                 double side=(x-v.previousSample)*width[b];v.previousSample=x;
@@ -743,18 +694,12 @@ struct Engine {
                     send(ch,studio.capsuleA[b],b);send(other,studio.capsuleB[b],maxSlots+1+b);
                 }else if(multi){int ch=2*(b+(b>=4));dl*=master;dr*=master;studio.limit(dl,dr,b);out[ch][t]=std::tanh(dl);out[ch+1][t]=std::tanh(dr);}
             }
-            auto tap=[&](unsigned d){return room[(pos-d)&262143];};
-            double reflection=tap(late),other=tap(late+wide*2);
-            tail[0]+=.32*(reflection-tail[0]);tail[1]+=.28*(other-tail[1]);
-            if(std::abs(tail[0])<1e-20)tail[0]=0;
-            if(std::abs(tail[1])<1e-20)tail[1]=0;
-            room[pos&262143]=float(environment?.5*sum+feedback[environment]*.5*(tail[0]+tail[1]):0);
             ++pos;
             double wetL=0,wetR=0;
             studio.returns(.5*(l+r),wetL,wetR);
             studio.monitor(.5*master*(l+r+wetL+wetR));
-            l=(multi?0:l)+wetL+roomL*(.48*tap(early)+tail[0]);
-            r=(multi?0:r)+wetR+roomR*(.48*tap(early+wide)+tail[1]);
+            l=(multi?0:l)+wetL;
+            r=(multi?0:r)+wetR;
             peak=std::max(peak,master*std::max({std::abs(sum),std::abs(l),std::abs(r)}));
             l*=master;r*=master;studio.limit(l,r);
             out[multi?8:0][t]=float(std::tanh(l));out[multi?9:1][t]=float(std::tanh(r));
@@ -783,3 +728,4 @@ struct Engine {
         }
     }
 };
+

@@ -4,6 +4,7 @@
 #include "Engine.hpp"
 #include "vendor/pulso/common/include/pm/midi/order.hpp"
 #include <cstdio>
+#include <sstream>
 START_NAMESPACE_DISTRHO
 class Madera final : public Plugin {
     static constexpr unsigned fxCount=pm::dsp::studio::microphone;
@@ -12,7 +13,7 @@ class Madera final : public Plugin {
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Madera():Plugin(modelStart+pm::model::count,0,1) {
+    Madera():Plugin(maderaexec::end,0,1) {
         engine.studio.options.setup(pm::model::wood,modelStart,DISTRHO_PLUGIN_NUM_OUTPUTS>2);
     }
     void initState(uint32_t,State& state) override{
@@ -20,6 +21,12 @@ public:
     }
     void setState(const char* key,const char* value) override{
         if(!std::strcmp(key,"pulsoIR")){engine.studio.measured.load(value,getSampleRate());return;}
+        if(!std::strcmp(key,"executionPreview")){
+            maderaexec::Audition d;std::istringstream in(value);in>>d.part>>d.velocity;
+            if(d.part<0||d.part>=slots(engine.a)||d.velocity<1||d.velocity>127)return;
+            for(int f=0;f<maderaexec::Fields;f++){double x;if(!(in>>x)||!std::isfinite(x)||x<maderaexec::specs[f].lo||x>maderaexec::specs[f].hi)return;d.recipe.set(f,x);}
+            std::string trailing;if(in>>trailing)return;engine.drafts.push(d);return;
+        }
         engine.input.submit(key,value,maxSlots,5);
     }
     const char* getLabel() const override {return "Madera";}
@@ -37,6 +44,11 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
+        if(i>=maderaexec::first){
+            char key[64];std::snprintf(key,sizeof key,"physical_execution_%u",i-maderaexec::first);
+            a.name=a.symbol=key;a.hints=kParameterIsAutomatable|kParameterIsHidden;
+            a.ranges.min=a.ranges.def=0;a.ranges.max=maderaexec::clean(i,16777215);return;
+        }
         if(i>=modelStart){
             auto& control=a;
 #include "vendor/pulso/common/include/pm/dsp/model_parameter.inc"
@@ -55,7 +67,7 @@ public:
             snprintf(label,sizeof label,"Slot %u point shape",i-Depths::end+1);
             snprintf(key,sizeof key,"point_shape_%u",i-Depths::end+1);
             a.name=label;a.symbol=key;
-            a.hints=kParameterIsAutomatable|kParameterIsInteger;
+            a.hints=kParameterIsAutomatable|kParameterIsInteger|kParameterIsHidden;
             a.ranges.min=a.ranges.def=0;a.ranges.max=1;
             return;
         }
@@ -68,6 +80,7 @@ public:
             a.name=label;a.symbol=key;a.unit=mapping?"":"%";
             a.hints=kParameterIsAutomatable;
             if(mapping)a.hints|=kParameterIsInteger|kParameterIsHidden;
+            if(canonical::retired(i))a.hints|=kParameterIsHidden;
             a.ranges.min=a.ranges.def=0;a.ranges.max=mapping?120:100;
             return;
         }
@@ -102,6 +115,7 @@ public:
         }
         a.name=name;a.symbol=symbol;a.unit=k.unit;
         a.hints=meter(i)?kParameterIsOutput|kParameterIsHidden:kParameterIsAutomatable;
+        if(canonical::retired(i))a.hints|=kParameterIsHidden;
         if(!meter(i)&&(i<gridStart||(i>=slotsId&&i<extraGrid)||i>=gestureStart)&&discrete(i))a.hints|=kParameterIsInteger;
         if((i>=cal&&i<legacyMap)||(i>=chainStart&&i<slotsId)||(i>=extraGrid&&i<gestureStart))a.hints|=kParameterIsHidden;
         a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
@@ -134,6 +148,7 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
+        if(i>=maderaexec::first)return engine.getParameterValue(i);
         if(i>=modelStart)return engine.studio.options.v[i-modelStart];
         if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         if(i>=Depths::first)return engine.getParameterValue(i);
@@ -141,6 +156,7 @@ public:
         return toHost(i,engine.getParameterValue(i));
     }
     void setParameterValue(uint32_t i,float v) override{
+        if(i>=maderaexec::first){engine.setParameterValue(i,v);return;}
         if(i>=modelStart){if(i<modelStart+pm::model::fields)engine.studio.options.set(i-modelStart,v);return;}
         if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         if(i<total||i>=Depths::first)engine.setParameterValue(i,fromHost(i,v));}
@@ -153,6 +169,11 @@ public:
         bool valid=b.valid&&b.ticksPerBeat>0;
         engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
             valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,engine.studio.options.grouped());
+        for(int b=0;b<maxSlots;b++)if(engine.migratedSlots&(1u<<b)){requestParameterValueChange(baseFor(b)+4,engine.a[baseFor(b)+4]);requestParameterValueChange(baseFor(b)+2,engine.a[baseFor(b)+2]);for(int f=0;f<maderaexec::migrationWords;f++){int id=maderaexec::migrationId(b,f);requestParameterValueChange(id,engine.getParameterValue(id));}}
+        engine.migratedSlots=0;
+        for(int b=0;b<maxSlots;b++)if(engine.presetUpdates&(1u<<b))requestParameterValueChange(baseFor(b)+2,engine.a[baseFor(b)+2]);
+        engine.presetUpdates=0;
+        if(engine.migratedRoom){for(int f:{pm::dsp::studio::space,pm::dsp::studio::impulse,pm::dsp::studio::early})requestParameterValueChange(fxStart+int(pm::dsp::studio::microphone)+f,engine.studio.global[f]);engine.migratedRoom=false;}
         for(int b=0;b<maxSlots;b++)for(unsigned mask=engine.gestureChanges[b];mask;mask&=mask-1){
             int id=gestureId(b,std::countr_zero(mask));
             requestParameterValueChange(id,engine.a[id]);
@@ -166,3 +187,4 @@ public:
 };
 Plugin* createPlugin(){return new Madera;}
 END_NAMESPACE_DISTRHO
+

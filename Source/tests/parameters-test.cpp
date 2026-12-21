@@ -17,7 +17,7 @@ static Audio render(int id,float value){
     auto hit=[&](unsigned t,int note=60,int velocity=112){
         notes.push_back({t,3,{144,(unsigned char)note,(unsigned char)velocity}});
     };
-    if(id>=gestureStart){
+    if(id>=gestureStart&&id<total){
         int field=gestureField(id);
         if(field==gestureCCs)notes.push_back({0,3,{176,26,50}});
         else if(field>=openingMs&&field<=openingVar){
@@ -35,8 +35,12 @@ static Audio render(int id,float value){
         }
         fclose(f);
     }
+    if(id==part(0,frictionId)){for(int f=0;f<maderaexec::Fields;f++)set(maderaexec::id(0,f),maderaexec::specs[f].initial+1);set(maderaexec::id(0,maderaexec::Speed),151);set(maderaexec::id(0,maderaexec::Follow),101);set(maderaexec::id(0,maderaexec::WithdrawAfter),41);}
     if(id==23)set(6,6); // polymer vs slate
-    if(id==30)set(8,55);
+    if(id==gestureId(0,lipRadius)){
+        for(int f=0;f<maderaexec::Fields;f++)set(maderaexec::id(0,f),maderaexec::specs[f].initial+1);
+        set(maderaexec::id(0,maderaexec::X),3);set(maderaexec::id(0,maderaexec::XVar),1);set(maderaexec::id(0,maderaexec::YVar),1);
+    }
     if(id==part(0,mountId))set(6,0);
     if(id==part(0,tensionId)||id==part(0,padId)||id==standId||id==layoutId||id==linkId)set(part(0,mountId),3);
     if(id==part(0,releaseId))set(part(0,mountId),1);
@@ -81,7 +85,7 @@ int main(){
         assert(score(kit->a,n,b,4).pack()==score(kit->a,n%16,b,4,false).pack());
     int checks=0,failed=0;
     for(int i=0;i<total;i++){
-        if(i>=gestureId(1))continue;
+        if(i>=gestureId(1)||canonical::retired(i))continue;
         if(i<gestureStart&&(meter(i)||slotOf(i)>0||(i>=cal&&i<legacyMap)||
            (i>=part(1)&&i<standId)||(i>=chainStart&&i!=slotsId)))continue;
         auto k=spec(i);
@@ -99,3 +103,4 @@ int main(){
     fprintf(stderr,"%d control comparisons, %d below threshold\n",checks,failed);
     return failed!=0;
 }
+
