@@ -36,7 +36,12 @@ void browserPanels(bool catalog){
   EM_ASM({Object.assign(Module.maderaCatalog.work,{transport:'162',tempo:'161',pattern:'160',edited:String($0),stepMeter:$1,stepsPerSlot:16});},sequenceMode,stepMeter);
  }
  EM_ASM({Module.maderaLayout=({slot:$0,count:$1,max:$2,profile:$3,profileNote:$4,catalog:Module.maderaCatalog,studio:Module.pulsoStudio,recording:Module.pulsoRecording,work:{...Module.maderaCatalog.work,slot:$5,step:$6,bar:0,learn:$7,message:UTF8ToString($8),cells:[]}});},wk.bell,slots(wk.a),maxSlots,int(wk.values()[6]),noteForAction(wk.a,wk.bell*5),wk.slot,wk.cell%16,wk.learn,wk.message);
- EM_ASM({Module.maderaLayout.camera=({yaw:$0,pitch:$1,zoom:$2,x:$3,y:$4,focus:!!$5});Module.maderaLayout.aim=({x:$6,y:$7,face:1,velocity:$8,round:false});},pose.yaw,pose.pitch,pose.zoom,pose.pan.x,pose.pan.y,!wk.rack,wk.targets[wk.bell].aim.point.x,wk.targets[wk.bell].aim.point.y,wk.targets[wk.bell].velocity);
+ EM_ASM({Module.maderaLayout.slots=[];});
+ for(int b=0;b<slots(wk.a);b++){
+  int profile=int(wk.a[baseFor(b)+6]);
+  EM_ASM({Module.maderaLayout.slots.push({name:UTF8ToString($0),code:UTF8ToString($1)});},bells[profile].name,ui::codes[profile]);
+ }
+ EM_ASM({Module.maderaLayout.camera=({yaw:$0,pitch:$1,zoom:$2,x:$3,y:$4,focus:!!$5,vibration:!!$9});Module.maderaLayout.aim=({x:$6,y:$7,face:1,velocity:$8,round:false});},pose.yaw,pose.pitch,pose.zoom,pose.pan.x,pose.pan.y,!wk.rack,wk.targets[wk.bell].aim.point.x,wk.targets[wk.bell].aim.point.y,wk.targets[wk.bell].velocity,pose.vibrate);
  auto variance=wk.mapVariation(wk.bell);
  EM_ASM({Object.assign(Module.maderaLayout.aim,{spreadX:$0,spreadY:$1,rotation:$2,variationShape:$3});},variance.x,variance.y,variance.rotation,variance.shape);
  pm::ui::browser::surface(wk.book().surface(wk.bell,0));

@@ -7,6 +7,20 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+req.
 try{const page=await browser.newPage({viewport:{width:1280,height:1000},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{window.audioPeak=0;const Node=AudioWorkletNode;window.AudioWorkletNode=class extends Node{constructor(...args){super(...args);window.testNode=this;const meter=args[0].createAnalyser();this.connect(meter);const samples=new Float32Array(meter.fftSize);setInterval(()=>{meter.getFloatTimeDomainData(samples);for(const v of samples)window.audioPeak=Math.max(window.audioPeak,Math.abs(v));},10);}};});
  await page.goto(`http://127.0.0.1:${server.address().port}/index.html?view=html`);await page.locator('#start').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Ready',null,{timeout:60000});
+ // Slot-card labels follow native presets, including automation on another slot.
+ const card=n=>page.locator(`.slot-strip .slot-card[data-slot="${n}"]`),preset=page.locator('.drum-preset');
+ await card(0).waitFor();const initialPreset=await preset.inputValue(),initialName=await preset.locator('option:checked').textContent();
+ assert.equal(await card(0).getAttribute('title'),initialName);assert.equal(await card(0).locator('.slot-name').textContent(),'261 GRN');
+ const secondProfile=await page.evaluate(async()=>Number((await window.testNode.editorRequest('snapshot'))[46]));
+ await page.evaluate(()=>window.testNode.setParameterValues({'46':{id:'46',value:12,normalized:false}}));
+ await page.waitForFunction(()=>document.querySelector('.slot-card[data-slot="1"] .slot-name')?.textContent==='TMP BAS');assert.equal(await card(0).getAttribute('aria-pressed'),'true');
+ await page.evaluate(value=>window.testNode.setParameterValues({'46':{id:'46',value,normalized:false}}),secondProfile);
+ await page.waitForFunction(()=>document.querySelector('.slot-card[data-slot="1"] .slot-name')?.textContent==='211 LG');
+ await preset.selectOption('12');await page.waitForFunction(()=>document.querySelector('.slot-card[data-slot="0"] .slot-name')?.textContent==='TMP BAS');
+ assert((await card(0).getAttribute('aria-label')).includes(await preset.locator('option:checked').textContent()));
+ await preset.selectOption(initialPreset);await page.waitForFunction(()=>document.querySelector('.slot-card[data-slot="0"] .slot-name')?.textContent==='261 GRN');
+ const vibration=page.locator('[data-command="vibration"]'),wasVibrating=await vibration.getAttribute('aria-pressed');assert(['true','false'].includes(wasVibrating));
+ await vibration.click();assert.equal(await vibration.getAttribute('aria-pressed'),String(wasVibrating!=='true'));await vibration.click();assert.equal(await vibration.getAttribute('aria-pressed'),wasVibrating);
  const metadata=await page.evaluate(async()=>({pairs:(await import('./knob-pairs.js')).default,visible:await window.testNode.editorRequest('presentation')}));for(const [base,depth]of Object.entries(metadata.pairs)){assert(metadata.visible[base]&&!metadata.visible[base].hidden&&!metadata.visible[base].readOnly);assert(metadata.visible[depth]&&!metadata.visible[depth].hidden&&!metadata.visible[depth].readOnly);}
  const tab=name=>page.locator('.instrument-tabs').getByRole('button',{name,exact:true});
  for(const name of ['Body','Mallet','Texture','Studio','Player','Microphones','Recording','FX','Room','Outputs','Inspect','Library','Steps','MIDI']){await tab(name).click();assert.equal(await page.locator('.controls-heading h2').textContent(),name);assert(await page.locator('.controls-scroll').textContent());}

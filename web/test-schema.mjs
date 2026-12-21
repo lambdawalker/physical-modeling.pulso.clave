@@ -12,6 +12,20 @@ editor._pulso_ui_init(1120,800,48000);editor._pulso_ui_layout(1);
 assert(state.count>0&&state.catalog.groups.Play.includes('0'));
 assert(!Object.values(state.catalog.groups).flat().includes('3'));
 assert.equal(state.studio.modeMesh.rows.length,19);assert(state.recording.fields.model_a);
+// Slot cards are native model metadata, including off-screen/automated slots.
+const initialSlots=structuredClone(state.slots),initialCount=state.count;
+assert.equal(initialSlots.length,initialCount);assert(initialSlots.every(s=>s.name&&s.code));
+assert.equal(initialSlots[0].name,state.catalog.profiles.find(p=>p.id===state.profile).name);
+const originalSecond=state.catalog.profiles.find(p=>p.name===initialSlots[1].name).id;
+editor._pulso_ui_parameter(46,12);editor._pulso_ui_layout(0);
+assert.equal(state.slot,0);assert.equal(state.slots[1].name,state.catalog.profiles.find(p=>p.id===12).name);assert.equal(state.slots[1].code,'TMP BAS');
+editor._pulso_ui_parameter(46,originalSecond);editor._pulso_ui_layout(0);
+act(1,initialCount+1);assert.equal(state.slots.length,initialCount+1);assert(state.slots.every(s=>s.name&&s.code));
+act(0,initialCount);act(2,19);assert.equal(state.slots.at(-1).code,'LOG LO');assert.equal(state.slots.at(-1).name,state.catalog.profiles.find(p=>p.id===19).name);
+act(1,initialCount);assert.equal(state.slots.length,initialCount);assert(state.slot<initialCount);
+act(0,0);assert.deepEqual(state.slots,initialSlots);
+const vibration=state.camera.vibration,cameraWrites=writes.length;assert.equal(typeof vibration,'boolean');
+act(10);assert.equal(state.camera.vibration,!vibration);act(10);assert.equal(state.camera.vibration,vibration);assert.equal(writes.length,cameraWrites);
 act(90,1);assert.equal(state.recording.polar.points.length,97);
 // Entering the profile's 3D workflow must also work from the native flat view.
 editor._pulso_ui_mouse(49,105,1,1,0);editor._pulso_ui_mouse(49,105,1,0,0);
