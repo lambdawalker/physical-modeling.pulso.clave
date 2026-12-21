@@ -26,12 +26,20 @@ try{const page=await browser.newPage({viewport:{width:1280,height:1000},hasTouch
  assert.deepEqual(await dialog.locator('.surface-tools button').evaluateAll(a=>a.map(b=>b.getAttribute('aria-label'))),await page.locator('.aim-panel .surface-tools button').evaluateAll(a=>a.map(b=>b.getAttribute('aria-label'))));
  await dialog.getByRole('button',{name:'Edit on 3D instrument',exact:true}).click();await dialog.waitFor({state:'hidden'});
  const focus=page.locator('.focus-drum');if(await focus.getAttribute('aria-pressed')==='false')await focus.click();
- await page.locator('canvas').scrollIntoViewIfNeeded();const scene=await page.locator('canvas').boundingBox();let audible=false;
- for(const [u,v]of [[.5,.5],[.35,.5],[.65,.5],[.5,.4],[.5,.6],[.35,.4],[.65,.4],[.35,.6],[.65,.6]]){
-  await page.evaluate(()=>{for(let c=0;c<16;c++)window.testNode.scheduleEvents({type:'wam-midi',time:0,data:{bytes:[0xb0|c,120,0]}});});await page.waitForTimeout(150);await page.evaluate(()=>window.audioPeak=0);
-  await page.mouse.click(scene.x+u*scene.width,scene.y+v*scene.height);await page.waitForTimeout(120);if(await page.evaluate(()=>window.audioPeak>1e-6)){audible=true;break;}
+ const canvas=page.locator('canvas');await canvas.scrollIntoViewIfNeeded();await page.waitForTimeout(150);
+ await page.evaluate(()=>{window.draftPreviews=[];const node=window.testNode,request=node.editorRequest.bind(node);node.editorRequest=(kind,data)=>{if(kind==='state'&&data?.key==='executionPreview')window.draftPreviews.push(data.value);return request(kind,data);};for(let c=0;c<16;c++)node.scheduleEvents({type:'wam-midi',data:{bytes:[0xb0|c,120,0]}});});
+ await page.waitForTimeout(150);await page.evaluate(()=>window.audioPeak=0);
+ if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'madera-draft-scene.png'),fullPage:true});}
+ // Thin rods occupy a small fraction of the stage. Search the visible canvas
+ // in display pixels, accepting only a depth-tested native draft hit.
+ const visible=await page.locator('.stage-canvas').boundingBox();let hit=false;
+ for(let y=visible.y+45;y<visible.y+visible.height-10&&!hit;y+=12)for(let x=visible.x+10;x<visible.x+visible.width-10&&!hit;x+=12){
+  await page.mouse.click(x,y);hit=await page.evaluate(()=>window.draftPreviews.length>0);
  }
- assert(audible,'Clicking the execution 3D surface auditions its draft');assert.deepEqual(await page.evaluate(()=>window.testNode.getState()),saved);
+ assert(hit,'A visible execution 3D wood surface emits the edited draft');
+ await page.waitForFunction(()=>window.audioPeak>1e-6,null,{timeout:3000});
+ const played=(await page.evaluate(()=>window.draftPreviews.at(-1))).split(' ').map(Number);assert.equal(played[0],1);assert.equal(played[2+10],43);
+ assert.deepEqual(await page.evaluate(()=>window.testNode.getState()),saved);
  await page.getByRole('button',{name:'Return to profile editor',exact:true}).click();await dialog.waitFor();assert.equal(await angle.inputValue(),'43');
  await dialog.getByRole('button',{name:'Audition draft',exact:true}).click();assert.deepEqual(await page.evaluate(()=>window.testNode.getState()),saved);
  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await key.click({modifiers:['Control']});assert.notEqual(await angle.inputValue(),'43');
