@@ -4,6 +4,9 @@
 #include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include "vendor/pulso/common/include/pm/ui/strike_pad.hpp"
+// Shared namespaces and the canonical parameter catalog must be global in DPF.
+#include "Execution.hpp"
+#include "vendor/pulso/common/include/pm/ui/execution_editor.hpp"
 #include <vector>
 #ifdef MADERA_PORTABLE_UI
 #include "Art.hpp"
@@ -21,6 +24,12 @@
 #include "vendor/pulso/common/include/pm/ui/file_drag.hpp"
 using MidiDrag = pm::ui::FileDrag;
 #include <cstdio>
+#include <sstream>
+
+#ifdef PULSO_BROWSER_UI
+#include "studio-panels.hpp"
+#include "execution-editor.hpp"
+#endif
 
 START_NAMESPACE_DISTRHO
 namespace {
@@ -119,6 +128,7 @@ class Editor final : public UI {
         if(wk.studioPanel.drag<0)endStudio();
     }
     void parameterChanged(uint32_t i,float v) override {
+        if(i>=maderaexec::first){if(i<maderaexec::end){wk.executionData[i-maderaexec::first]=maderaexec::clean(i,v);dirty=true;repaint();}return;}
         auto& model=wk.studioPanel;
         if(model.modelChange(i,v)){
 
@@ -174,8 +184,8 @@ class Editor final : public UI {
     }
     void preview(){
         if(active>=0)return;
-        pose.position=values[3]*.01f;pose.angle=values[9]*.017453293f;
-        pose.hardness=values[2]*.01f;pose.grip=values[8]*.01f;
+        auto q=wk.book().recipe(0,wk.bell);pose.position=std::abs(2*q[maderaexec::X]/127.-1);pose.angle=q[maderaexec::Angle]*.017453293f;
+        pose.hardness=values[2]*.01f;pose.grip=q[maderaexec::Grip]*.01f;
         pose.hz=values[0];pose.decay=values[1];pose.level=0;
         dirty=true;
     }
@@ -189,7 +199,11 @@ class Editor final : public UI {
     void playPoint(){
         char value[64];wk.pending.encode(value);
         values=wk.values();wk.sendTouch=false;
-        setState("surfaceStrike",value);
+        if(wk.mapVariations[wk.pending.part].edited){
+            std::ostringstream snapshot;snapshot<<wk.pending.part<<" "<<wk.pending.velocity;
+            for(double v:wk.surfaceRecipe().v)snapshot<<" "<<v;
+            setState("executionPreview",snapshot.str().c_str());
+        }else setState("surfaceStrike",value);
         wk.announce(wk.bell*5+wk.pending.art);
         animate(wk.pending.art,wk.pending.velocity);
     }
@@ -217,11 +231,25 @@ class Editor final : public UI {
         wk.bell=note/5;wk.clampSelection();values=wk.values();
         active=-1;preview();play(note%5);
     }
-    void commit(int i,float v){
-        v=clean(i,v);
-        if(wk.a[i]==v)return;
-        wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
-        preview();
+    void write(int i,float v){
+        if(i<0||i>=maderaexec::end||!std::isfinite(v))return;
+        if(i>=maderaexec::first)v=maderaexec::clean(i,v);
+        else if(i<parameterCount)v=clean(i,v);
+        editParameter(i,true);parameterChanged(i,v);setParameterValue(i,i<total?toHost(i,v):v);editParameter(i,false);
+    }
+    void commit(int i,float v){write(i,v);preview();}
+    void flushContact(){
+        if(wk.keyEditor.sceneEdit&&!threeD){
+            threeD=true;
+#ifndef MADERA_PORTABLE_UI
+            renderer.open();
+#endif
+        }
+        if(wk.keyEditor.audition){
+            wk.keyEditor.audition=false;auto& d=wk.keyEditor.draft;std::ostringstream out;out<<d.part<<" "<<wk.targets[d.part].velocity;
+            for(double v:d.recipe.v)out<<" "<<v;setState("executionPreview",out.str().c_str());
+        }
+        if(wk.sendTouch)playPoint();
     }
     bool held[71]{};
     void uiFocus(bool focus,CrossingMode) override {
@@ -229,11 +257,12 @@ class Editor final : public UI {
         if(focus)return;
         if(knob>=0)editParameter(knob,false);
         if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
-        wk.pad.drag=knob=wk.micDrag=-1;wk.keyEditor.drag=wk.pointPad.drag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
+        wk.pad.drag=knob=wk.micDrag=-1;wk.keyEditor.drag=-1;wk.surfacePad.up();wk.pianoDrag=Workshop::idle;dragging=false;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
     bool onKeyboard(const KeyboardEvent& e) override {
+        if(wk.keyEditor.open()&&e.press){wk.type(pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),[this](int i,float v){write(i,v);});flushContact();dirty=true;repaint();return true;}
         if(e.press&&!wk.input.active()&&wk.stripVisible()&&
            !(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))&&
            wk.studioPanel.key(pose,threeD,e.key==kKeyHome,
@@ -287,6 +316,7 @@ class Editor final : public UI {
         return pm::ui::pick(mesh,float(x-ui::stage.cx()),float(ui::stage.cy()-y));
     }
     bool onMouse(const MouseEvent& e) override {
+        pm::ui::DialModifiers modifiers(e.press&&e.button==kMouseButtonLeft&&(e.mod&kModifierShift));
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         if(wk.studioPanel.mouse(wk.micStrip(),wk.stripVisible(),threeD,x,y,e.press,
                            e.button==kMouseButtonMiddle,e.mod&kModifierShift,e.mod&kModifierControl,
@@ -295,12 +325,14 @@ class Editor final : public UI {
             else endStudio();
             dirty=true;repaint();return true;
         }
-        auto write=[&](int i,float v){
-            if(wk.a[i]==v)return;
-            wk.a[i]=v;editParameter(i,true);setParameterValue(i,toHost(i,v));editParameter(i,false);
-        };
+        auto write=[&](int i,float v){this->write(i,v);};
+        if(e.press&&(e.mod&kModifierControl)&&ui::keys.contains(x,y)){
+            int action=wk.pianoAt(x,y);int key=wk.keyboardLayout().indexAt(x,y);int note=action<0?key:noteForAction(wk.a,action);
+            if(note>=0&&note<128){wk.keyEditor.choose(note,wk.bell);wk.keyEditor.ensure(wk.book());repaint();return true;}
+        }
+        if(e.press&&wk.keyEditor.open()&&wk.keyEditor.sceneEdit&&ui::stage.contains(x,y)&&e.button==kMouseButtonMiddle){downX=x;downY=y;rotated=true;dragging=true;return true;}
         if(!e.press){
-            wk.keyEditor.drag=wk.pointPad.drag=-1;
+            wk.keyEditor.drag=-1;wk.surfacePad.up();
             wk.pad.drag=-1;
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
@@ -317,7 +349,8 @@ class Editor final : public UI {
             }
             dragging=false;return true;
         }
-        if(wk.click(x,y,threeD,write,e.button==kMouseButtonRight)){
+        if(wk.click(x,y,threeD,write,e.button==kMouseButtonRight,e.mod&kModifierShift)){
+            flushContact();
             if(wk.sendTouch){playPoint();return true;}
             values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
             preview();repaint();return true;
@@ -363,9 +396,9 @@ class Editor final : public UI {
         if(wk.studioPanel.move(pose,x,y,[this](int i,float v){writeStudio(i,v);})){
             dirty=true;repaint();return true;
         }
-        if(wk.keyEditor.move(x,y,wk.book(),[&](int i,float v){commit(i,v);})){dirty=true;repaint();return true;}
-        if(wk.pointPad.drag>=0){
-            wk.editPoint(x,y,false,false,[&](int i,float v){commit(i,v);});
+        if(!dragging&&wk.keyEditor.move(x,y,wk.book(),[&](int i,float v){commit(i,v);})){dirty=true;repaint();return true;}
+        if(wk.surfacePad.drag>=0){
+            wk.surfaceMove(x,y);
             dirty=true;repaint();return true;
         }
         if(wk.micDrag>=0){
@@ -384,12 +417,15 @@ class Editor final : public UI {
         if(!dragging)return false;
         if(!rotated&&abs(x-downX)+abs(y-downY)<4)return true;
         rotated=true;
-        pose.yaw+=(x-downX)*.012f;
-        pose.pitch=std::clamp(pose.pitch+(y-downY)*.01f,-1.45f,1.45f);
+        if(e.mod&kModifierControl)pose.zoom=std::clamp(pose.zoom*std::exp(-.008f*(y-downY)),.55f,1.65f);
+        else if(e.mod&kModifierShift){pose.pan.x+=x-downX;pose.pan.y-=y-downY;}
+        else{pose.yaw+=(x-downX)*.012f;pose.pitch=std::clamp(pose.pitch+(y-downY)*.01f,-1.45f,1.45f);}
         downX=x;downY=y;dirty=true;return true;
     }
     bool onScroll(const ScrollEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.keyEditor.open()&&!(wk.keyEditor.sceneEdit&&ui::stage.contains(x,y))&&wk.keyEditor.scroll(x,y,e.delta.getY(),e.mod&kModifierControl,e.mod&kModifierShift,wk.book())){dirty=true;repaint();return true;}
+        if(wk.surfaceMode&&!wk.keyEditor.open()&&wk.surfaceScroll(x,y,e.delta.getY())){dirty=true;repaint();return true;}
         if(wk.scrollPiano(x,y,e.delta.getX()?e.delta.getX():e.delta.getY())){repaint();return true;}
         if(!threeD||wk.picking||!ui::stage.contains(x,y))return false;
         pose.zoom=std::clamp(pose.zoom+float(e.delta.getY())*.07f,.55f,1.65f);
@@ -456,6 +492,10 @@ class Editor final : public UI {
     }
 #endif
 public:
+#ifdef PULSO_BROWSER_UI
+#include "cc-adapter.inc"
+#include "BrowserPanels.inc"
+#endif
     Editor():UI(Canvas::width,Canvas::height){
         wk.studioPanel.options.multi=DISTRHO_PLUGIN_NUM_OUTPUTS>2;
         static_assert(Canvas::width==DISTRHO_UI_DEFAULT_WIDTH&&Canvas::height==DISTRHO_UI_DEFAULT_HEIGHT);
@@ -472,3 +512,5 @@ public:
 }
 UI* createUI(){return new Editor;}
 END_NAMESPACE_DISTRHO
+
+

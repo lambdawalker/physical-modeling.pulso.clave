@@ -15,6 +15,14 @@ void render(int count,int note=-1){
     }
 }
 int main(){
+    // The acoustic and visual envelopes use the same local axes.
+    e.studio.slot[0][pm::dsp::studio::polarA]=1;
+    for(int profile:{0,1,12,19}){
+        e.setParameterValue(6,profile);e.radiation(0);auto size=shellSize(e.voices[0].p);
+        const auto half=e.studio.field.input[0].scene.half;
+        assert(half.x==size.length/20&&half.y==size.depth/20&&half.z==size.width/20);
+    }
+    e.setParameterValue(6,0);e.studio.slot[0][pm::dsp::studio::polarA]=0;
     // Listen for the neighbors before isolating channels for the wiring tests.
     e.studio.options.setup(pm::model::wood,0,true);
     assert(e.a[163]>0&&e.studio.options.enabled(pm::model::sympathy));
@@ -22,7 +30,7 @@ int main(){
     assert(energy[0]>0&&energy[2]>0&&energy[3]>0);
     e.studio.options.set(pm::model::sympathy,0);
     e.activate();render(50,60);
-    assert(energy[0]>0&&energy[2]==0&&energy[3]==0);
+    assert(energy[0]>0&&energy[2]>0&&energy[3]>0); // Acoustic pickup remains without mechanical sympathy.
     e.studio.options={};
     e.setParameterValue(163,0);
     e.setParameterValue(slotsId,13);
@@ -31,11 +39,14 @@ int main(){
         e.activate();render(16,60+5*b);
         for(int i=0;i<28;i++)assert((energy[i]>0)==(i/2==b+(b>=4)));
     }
-    e.setParameterValue(spaceId,3);e.setParameterValue(part(1,bleedId),70);
+    e.studio.global[pm::dsp::studio::space]=1;e.studio.global[pm::dsp::studio::impulse]=35;e.studio.global[pm::dsp::studio::early]=15;
+    e.studio.slot[1][pm::dsp::studio::polarA]=1;
     e.activate();render(50,60);assert(energy[8]>0&&energy[9]>0&&energy[2]>0&&energy[4]==0);
-    e.setParameterValue(part(0,invertId),1);
-    e.activate();render(1,60);
-    for(int i=0;i<256;i++)assert(data[0][i]*data[2][i]<=0);
+    e.studio.slot[1][pm::dsp::studio::polarA]=0;
+    e.studio.global[pm::dsp::studio::space]=e.studio.global[pm::dsp::studio::impulse]=e.studio.global[pm::dsp::studio::early]=0;
+    e.activate();render(1,60);float dry[256];std::copy_n(data[0],256,dry);
+    e.setParameterValue(part(0,invertId),1);e.activate();render(1,60);
+    for(int i=0;i<256;i++)assert(std::abs(data[0][i]+dry[i])<1e-7);
     e.setParameterValue(part(0,delayId),5);e.activate();render(1,60);
     for(int i=0;i<240;i++)assert(data[0][i]==0);
     e.setParameterValue(mapStart,(1+tempId)*128+12);
@@ -50,3 +61,5 @@ int main(){
     e.setParameterValue(162,1);e.setParameterValue(sequenceMode,1);e.activate();
     render(4096);puts("Studio tests passed");
 }
+
+

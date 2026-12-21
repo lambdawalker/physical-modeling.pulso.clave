@@ -21,7 +21,7 @@ constexpr Control controls[] = {
     {"Angle variation","angle_var","%",0,100,35},
     {"Grip variation","grip_var","%",0,100,0},
     {"Output variation","output_var","%",0,100,0},{},{},
-    {"Stick material","stick_material","",0,strikerCount-1,0},
+    {"Stick material preset","stick_material","",0,strikerCount-1,0},
     {"Weight","weight","g",25,120,60},
     {"Diameter","diameter","mm",12,32,20},
     {"Rebound","rebound","%",0,100,0},
@@ -99,7 +99,15 @@ inline double shellPitch(const float* p,unsigned mode){
 constexpr int stride=40,global=160,cal=172,legacyMap=206,phraseMeter=207;
 #include "Studio.hpp"
 constexpr auto executionKind=pm::play::Madera;
+// Keep the released storage layout, but export only physically owned pairs.
+#define variationFor legacyVariationFor
 #include "vendor/pulso/common/include/pm/dsp/rack_variation.inc"
+#undef variationFor
+constexpr int variationFor(int b,int i){
+    for(int f:{0,1,2,4})if(i==baseFor(b)+f)return baseFor(b)+(f==4?15:f+10);
+    for(int f:{frictionId,flexId})if(i==part(b,f))return Depths::id(200+f,b);
+    return -1;
+}
 inline int mountFor(int profile,const float* ext){
     const int mode=int(ext[mountId]);
     return mode==0?int(bells[profile].handheld):mode==3?0:mode;
@@ -210,3 +218,4 @@ inline float learnedValue(int i,int value){
 // Factory performance CCs. MIDI channel n controls rack position n.
 struct PerformanceCC {int number,field;};
 constexpr PerformanceCC performanceCCs[]={{20,3},{21,9},{1,8}};
+
