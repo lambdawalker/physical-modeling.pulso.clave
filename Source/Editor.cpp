@@ -132,7 +132,7 @@ class Editor final : public UI {
         };
         wk.page=0;for(int f:Workshop::playFields)add(wk.base()+f,"Play");
         const char* names[]={"Play","Body","Implement","Player","Mix","Groove","Library","Mount","Texture","Mics","Room","Arrange"};
-        for(int j:{1,2,4,7,8,9,11}){wk.page=j;for(int row=0;row<7;++row)add(wk.id(row),names[j]);}
+        for(int j:{1,2,3,4,5,7,8,9,10,11}){wk.page=j;for(int row=0;row<7;++row)add(wk.id(row),names[j]);}
         wk.page=page;
         native.filter();
     }
