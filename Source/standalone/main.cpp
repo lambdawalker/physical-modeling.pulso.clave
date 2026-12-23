@@ -41,6 +41,11 @@ static void audio(void*,Uint8* data,int bytes){
     }
 }
 #include "SoftwareCanvas.hpp"
+#include <pm/ui/sdl_workspace.hpp>
+#include <pm/ui/native_software.inc>
+#include "../Workspace.inc"
+static pm::ui::SdlWorkspace workspace{makeWorkspace()};
+static pm::ui::NativeSoftwareBrush composed;
 static SoftwareCanvas display;
 static Pose pose;
 static bool threeD=true;
@@ -79,9 +84,13 @@ void draw(){
             pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
         }
     }
-    display.paint(canvas,wk,pose,active,threeD);
-    auto& screen=display.screen;
-    SDL_Rect dst{canvas.x(),canvas.y(),screen.w,screen.h};
+    auto& native=workspace.native;
+    configureWorkspace(native,wk,canvas);
+    populateWorkspace(native,wk);
+    display.paint(native.visible?native.rasterView<Canvas>():canvas,wk,pose,active,threeD);
+    if(native.visible)composed.compose(native,display,wk.input);
+    auto& screen=native.visible?composed.screen:display.screen;
+    SDL_Rect dst{native.visible?0:canvas.x(),native.visible?0:canvas.y(),screen.w,screen.h};
     if(screen.w!=surface->w||screen.h!=surface->h)SDL_FillRect(surface,nullptr,0);
     auto src=SDL_CreateRGBSurfaceWithFormatFrom(screen.data.data(),screen.w,screen.h,32,screen.w*4,SDL_PIXELFORMAT_RGB888);
     if(!src)return;
@@ -178,12 +187,10 @@ int main(int argc,char** argv){
                 synth.studio.measured.load(e.drop.file,48000);
                 SDL_free(e.drop.file);continue;
             }
-            Canvas canvas{};
-            SDL_GetWindowSize(window,&canvas.w,&canvas.h);
-            if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){
-                e.button.x=canvas.localX(e.button.x);e.button.y=canvas.localY(e.button.y);
-            }else if(e.type==SDL_MOUSEMOTION){
-                e.motion.x=canvas.localX(e.motion.x);e.motion.y=canvas.localY(e.motion.y);
+            if(workspace.route(window,e,wk,configureWorkspace,write,
+                [](bool){},[](int){},dirty))e.type=SDL_FIRSTEVENT;
+            if(e.type==SDL_MOUSEBUTTONDOWN&&workspace.native.visible&&ui::tabs.contains(e.button.x,e.button.y)){
+                workspace.native.state.all=false;workspace.native.state.search.clear();
             }
             if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)wk.studioPanel.blur();
             if(e.type==SDL_KEYDOWN&&!wk.input.active()&&wk.stripVisible()&&
@@ -289,8 +296,7 @@ int main(int argc,char** argv){
                     }
                 }break;
             case SDL_MOUSEWHEEL:{
-                int x,y;SDL_GetMouseState(&x,&y);
-                x=canvas.localX(x);y=canvas.localY(y);
+                int x=workspace.wheelX,y=workspace.wheelY;
                 if(wk.keyEditor.open()&&!(wk.keyEditor.sceneEdit&&ui::stage.contains(x,y))&&wk.keyEditor.scroll(x,y,e.wheel.y,SDL_GetModState()&KMOD_CTRL,SDL_GetModState()&KMOD_SHIFT,wk.book())){dirty=true;break;}
                 if(wk.surfaceMode&&!wk.keyEditor.open()&&wk.surfaceScroll(x,y,e.wheel.y)){dirty=true;break;}
                 if(wk.scrollPiano(x,y,e.wheel.x?e.wheel.x:e.wheel.y)){dirty=true;break;}
@@ -349,6 +355,10 @@ int main(int argc,char** argv){
     closeMidi();SDL_CloseAudioDevice(device);
     if(test)SDL_SaveBMP(SDL_GetWindowSurface(window),"Madera-test.bmp");
     SDL_DestroyWindow(window);SDL_Quit();
+    if(test&&(!workspace.native.visible||!workspace.native.browsing()||workspace.native.filtered.empty())){
+        SDL_Log("Native workspace did not render its control catalog");
+        return 5;
+    }
     return test&&(!(level>.1f&&level<=1)||testIndex!=5)?4:0;
 }
 
