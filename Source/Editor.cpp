@@ -115,7 +115,7 @@ class Editor final : public UI {
 #ifdef MADERA_PORTABLE_UI
     pm::ui::NativeSoftwareBrush nativeOutput;
 #endif
-    void syncNative(){configureWorkspace(native,wk,view());}
+    void syncNative(){configureWorkspace(native,wk,view());native.orient(pose,&wk.rack,false);}
     void refreshNative(){populateWorkspace(native,wk);}
     Workshop wk;
     float* values=wk.values();
@@ -545,7 +545,7 @@ public:
 #ifdef PULSO_BROWSER_UI
         setGeometryConstraints(Canvas::width*3/4,Canvas::height*3/4,true,false,false);
 #else
-        setGeometryConstraints(560,520,false,false,false);
+        setGeometryConstraints(pm::ui::NativeWorkspace::minimumWidth,pm::ui::NativeWorkspace::minimumHeight,false,false,false);
 #endif
         preview();
 #ifndef MADERA_PORTABLE_UI
@@ -559,5 +559,3 @@ public:
 }
 UI* createUI(){return new Editor;}
 END_NAMESPACE_DISTRHO
-
-
