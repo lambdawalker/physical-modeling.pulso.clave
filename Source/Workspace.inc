@@ -4,6 +4,7 @@ static pm::ui::NativeWorkspace makeWorkspace(){
     return pm::ui::NativeWorkspace{{650,66,470,524},{16,84,628,44},{16,128,628,444},590,42,false};
 }
 static void configureWorkspace(pm::ui::NativeWorkspace& native,Workshop& wk,pm::ui::Canvas<> canvas){
+    native.mapRight=true;
 #ifdef PULSO_BROWSER_UI
     if(pm::ui::browser::sceneOnly){native.setView(canvas,false);return;}
 #endif

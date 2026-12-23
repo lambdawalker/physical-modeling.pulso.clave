@@ -65,12 +65,11 @@ act(20,60);assert.deepEqual(state.key.values.slice(2,6),storedVariation);act(20,
 // The native main dock edits the same transient override as HTML.
 editor._pulso_ui_scene_mode(0);editor._pulso_ui_frame();
 const dockWrites=writes.length,dockPreviews=previews().length;
-editor._pulso_ui_mouse(37,659,1,1,0);editor._pulso_ui_mouse(37,659,1,0,0);editor._pulso_ui_layout(0);
+editor._pulso_ui_mouse(875,659,1,1,0);editor._pulso_ui_mouse(875,659,1,0,0);editor._pulso_ui_layout(0);
 assert.equal(state.aim.variationShape,0);
-editor._pulso_ui_mouse(146,711,1,1,1);editor._pulso_ui_motion(166,696,1);editor._pulso_ui_mouse(166,696,1,0,1);editor._pulso_ui_layout(0);
+editor._pulso_ui_mouse(984,711,1,1,1);editor._pulso_ui_motion(1004,696,1);editor._pulso_ui_mouse(1004,696,1,0,1);editor._pulso_ui_layout(0);
 assert(state.aim.spreadX>23&&state.aim.spreadY>45);assert.equal(state.aim.x,31);assert.equal(state.aim.y,92);
-editor._pulso_ui_mouse(146,711,2,1,0);editor._pulso_ui_mouse(146,711,2,0,0);
+editor._pulso_ui_mouse(984,711,2,1,0);editor._pulso_ui_mouse(984,711,2,0,0);
 assert.equal(previews().length,dockPreviews+1);assert.equal(writes.length,dockWrites);
 preview=previews().at(-1).at(-1).split(' ').map(Number);assert.deepEqual(preview.slice(2,8),[31,92,state.aim.spreadX,state.aim.spreadY,61,0]);
 editor._pulso_ui_destroy();console.log('Madera native schema, graphs, isolated audition, assignment, save/cancel and sequencer actions passed');
-
