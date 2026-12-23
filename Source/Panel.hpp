@@ -762,7 +762,6 @@ struct Workshop {
     void toolbar(ui::Painter& g,const madera::Pose& pose,bool threeD)const{
         using namespace ui;
         g.button(gestureTab(0),"Execution",keyEditor.open());
-        g.frame({28,86,threeD?121:82,39},surface,7);
         g.fill(model,threeD?teal:raised,4);
         g.fill(vibration,pose.vibrate?teal:raised,4);
         unsigned cube=threeD?ink:teal;
