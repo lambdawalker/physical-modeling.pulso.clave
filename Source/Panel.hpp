@@ -739,7 +739,7 @@ struct Workshop {
     void background(ui::Painter& g,int active,bool threeD)const{
         using namespace ui;
         g.fill({0,0,Canvas::width,Canvas::height},backgroundColor);
-        g.frame(viewport,well,13);
+        g.fill(viewport,well);
         if(!threeD)for(int i=0;i<2;i++){
             auto r=ui::flatPad(i);
             bool lit=active==2*i||active==(i?1:3);
@@ -945,5 +945,3 @@ struct Workshop {
         }
     }
 };
-
-
