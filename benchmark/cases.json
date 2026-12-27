@@ -1,0 +1,151 @@
+{
+  "product": "Madera",
+  "velocities": [
+    43,
+    85,
+    113
+  ],
+  "takes": [
+    1,
+    2,
+    3
+  ],
+  "rate": 48000,
+  "duration": 2,
+  "note_on": 0.1,
+  "note_off": 0.35,
+  "cases": [
+    {
+      "preset": "bongos-set-1",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave",
+      "gesture": "Grenadilla center",
+      "parameters": {
+        "Profile": 0
+      },
+      "verified": true
+    },
+    {
+      "preset": "timbales-set-1",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave block",
+      "gesture": "Yellow polymer center",
+      "parameters": {
+        "Profile": 2
+      },
+      "verified": true
+    },
+    {
+      "preset": "hand-percussions-set-1",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave 1",
+      "gesture": "Grenadilla center",
+      "parameters": {
+        "Profile": 0
+      },
+      "verified": false
+    },
+    {
+      "preset": "hand-percussions-set-1",
+      "source": 84,
+      "note": 60,
+      "reference": "Woodblock 1",
+      "gesture": "Large block",
+      "parameters": {
+        "Profile": 1
+      },
+      "verified": false
+    },
+    {
+      "preset": "bongos-set-2",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave",
+      "gesture": "Grenadilla center",
+      "parameters": {
+        "Profile": 0
+      },
+      "verified": true
+    },
+    {
+      "preset": "timbales-set-2",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave block",
+      "gesture": "Yellow polymer center",
+      "parameters": {
+        "Profile": 2
+      },
+      "verified": true
+    },
+    {
+      "preset": "hand-percussions-set-2",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave 2",
+      "gesture": "Grenadilla center",
+      "parameters": {
+        "Profile": 0
+      },
+      "verified": false
+    },
+    {
+      "preset": "hand-percussions-set-2",
+      "source": 84,
+      "note": 60,
+      "reference": "Woodblock 2",
+      "gesture": "Large block",
+      "parameters": {
+        "Profile": 1
+      },
+      "verified": false
+    },
+    {
+      "preset": "hand-percussions-set-3",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave 3",
+      "gesture": "Grenadilla center",
+      "parameters": {
+        "Profile": 0
+      },
+      "verified": false
+    },
+    {
+      "preset": "hand-percussions-set-3",
+      "source": 84,
+      "note": 60,
+      "reference": "Clave Block",
+      "gesture": "Yellow polymer center",
+      "parameters": {
+        "Profile": 2
+      },
+      "verified": false
+    },
+    {
+      "preset": "hand-percussions-set-4",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave 4",
+      "gesture": "Grenadilla center",
+      "parameters": {
+        "Profile": 0
+      },
+      "verified": false
+    },
+    {
+      "preset": "hand-percussions-set-5",
+      "source": 96,
+      "note": 60,
+      "reference": "Clave Africana",
+      "gesture": "African Hollow",
+      "parameters": {
+        "Profile": 3
+      },
+      "verified": false
+    }
+  ]
+}
