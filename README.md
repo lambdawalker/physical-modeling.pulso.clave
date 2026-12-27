@@ -1,6 +1,6 @@
 # Madera
 
-[Sound benchmark](benchmark/README.md) · [MIDI and profile mapping](benchmark/cases.json)
+[HTML benchmark](benchmark/index.html) · [Sound measurements](benchmark/README.md) · [MIDI and profile mapping](benchmark/cases.json)
 
 **[▶ Play Madera in your browser](https://lambdawalker.github.io/physical-modeling.pulso.clave/play/)** · [Download desktop plug-ins](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases/latest)
 
