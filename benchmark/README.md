@@ -1,7 +1,10 @@
 # Madera · reference comparison
 
-Lower distances indicate a closer match. A negative change is an improvement.
-Measured 2026-12-26T23:57:15.631908+00:00 · source `b7731f684bcd` · plug-in SHA-256 `fc407fcf385ab5df6218a0a790d31c2a444af3f61a78953542982a976e092b04`
+[Explore the nine-axis radar](index.html) · [Reference mapping](cases.json)
+
+Each axis measures a separate gap. The center means a match. The distance below summarizes spectrum, envelope and velocity response only. Stereo measurements are descriptive.
+
+Measured 2026-12-28T18:41:58.382309+00:00 · source `e6f5986624b6` · plug-in SHA-256 `fc407fcf385ab5df6218a0a790d31c2a444af3f61a78953542982a976e092b04`
 
 | Reference subset | Cases | Baseline | Current | Change | Spectrum | Envelope | Dynamics (dB) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -9,8 +12,6 @@ Measured 2026-12-26T23:57:15.631908+00:00 · source `b7731f684bcd` · plug-in SH
 | provisional | 8 | 0.5578 | 0.5578 | +0.0000 | 0.9221 | 0.2205 | 2.35 |
 
 ## Strokes
-
-108 private takes at velocities 43, 85 and 113. Sorted by distance, largest first. The baseline records the factory stereo mix and the parameters in the mapping. A provisional stroke is a candidate match. Confirm its gesture before adjusting the sound.
 
 Source and VST report MIDI note numbers. Timing and brightness values show reference → VST at velocity 85. The last columns show median differences between reference takes, averaged across velocities. They give context for the mismatch.
 
@@ -31,4 +32,4 @@ Source and VST report MIDI note numbers. Timing and brightness values show refer
 
 ## Reproduce
 
-Run `Pulso/tools/benchmark/run Madera` from the workspace parent with uv and C++20 available. See `Pulso/docs/benchmark.md` in the neighboring Pulso checkout · [Mapping](cases.json) · [Baseline](baseline.json) · [Checksums](references.json)
+Run `Pulso/tools/benchmark/run Madera` from the workspace parent with uv and a C++20 compiler available. [Benchmark guide](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/benchmark.md) · [Mapping](cases.json) · [Baseline](baseline.json) · [Checksums](references.json)
