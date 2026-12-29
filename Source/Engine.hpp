@@ -227,11 +227,11 @@ struct Voice {
         const double slide=std::tanh(event.tangentSpeed/(event.normalSpeed+.05));
         const double strength=contactScale*event.normalSpeed*.5;
         for(int j=0;j<16;j++){
-            coupling[j]*=(1+energy*(j+1)*.086)*(1+overlap*.4*j/15.);
+            coupling[j]*=(1+energy*(j+1)*.086)*(1+overlap*.62*j/15.);
             if(p[36]&&measurement[1]>0&&j<8)coupling[j]=(.95+.22*coupling[j])*(lastVelocity+(1-lastVelocity)*measurement[j*4+3]);
         }
         if(!(p[36]&&measurement[1]>0)){
-            const double core=bells[profile].crack*(.098+.076*overlap);
+            const double core=bells[profile].crack*(.098+.11*overlap);
             contactBand.start(rate,strength*pickup(12)*materials[materialOf(p)].brightness*
                 (core+.12*slide*contactFriction),contactHardness,position);
             contactBand.decay=std::exp(-1/(rate*(.00165+.002*slide*contactFriction)));

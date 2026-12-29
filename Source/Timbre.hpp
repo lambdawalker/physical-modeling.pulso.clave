@@ -32,6 +32,28 @@ inline Partial woodMode(const Instrument& b,int i){
 }
 inline Partial partial(int profile,int i){
     auto m=woodMode(bells[profile],i);
+    // Transverse mode in the other bending plane, two air poles,
+    // striking rod and upper bending family. Shared strikes excite both
+    // pieces of wood. A long-lived port can carry a polymer block's tail.
+    struct Response {
+        Partial transverse;
+        double airGain,airLife,stickGain,bendRatio,bendGain,upperGain;
+    };
+    constexpr Response fitted[]={
+        {{1.014,.30,1.10},.19,.84,.42,1.08,1.11,.20}, // solid pair
+        {{1.179,2.37,1.56},.65,1.24,1.09,1.058,1.72,.99}, // slotted wood
+        {{1.036,.20,.75},2.32,2.13,1.15,1.016,.78,.64}, // polymer
+        {{1.277,.72,1.47},.39,.74,1.33,1.426,5.10,.77} // bored rod
+    };
+    if(profile>=0&&profile<int(std::size(fitted))){
+        const auto& fit=fitted[profile];
+        if(i==1)return fit.transverse;
+        if(i==6||i==7){m.amplitude*=fit.airGain;m.life*=fit.airLife;}
+        else if(i>=8&&i<=10)m.amplitude*=fit.stickGain;
+        else if(i==2||i==3){m.ratio*=fit.bendRatio;m.amplitude*=fit.bendGain;}
+        else if(i>=4)m.amplitude*=fit.upperGain;
+        return m;
+    }
     // VSCO peaks define resonators only. No recordings are used at runtime.
     if(profile==17){
         if(i==1)return {2058./2002,.71,.94};
