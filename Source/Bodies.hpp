@@ -78,7 +78,7 @@ struct Instrument {
 constexpr Instrument bells[]={
     {"LP261 Grenadilla","Dark solid pair   /   round center",Pair,2134,.158,1.186,.46,.29,1.04,{203.2,31.75,31.75,15.875},Blackwood,true},
     {"LPA211 Large","Low wood block   /   broad knock",Block,1086.1,.088,2.142,.8708,.85,1.20,{201,68,49,8},Beech,false},
-    {"Pearl Medium","Yellow polymer   /   cutting pop",Poly,1284.7,.081,2.119,.6573,.924,1.1,{157,82,52,6},Polymer,false,0xf4bc26},
+    {"Pearl Medium","Yellow polymer   /   cutting pop",Poly,1286.2,.080,2.,.6573,.924,1.1,{157,82,52,6},Polymer,false,0xf4bc26},
     {"African Hollow","Bored clave   /   open palm",Bore,1121,.104,1.81,.764,1.52,1.12,{252,42,42,8},Rosewood,true},
     {"LP211R Standard","Rosewood   /   crisp attack",Pair,2180,.184,1.025,.53,.91,1.02,{203,25,25,12.5},Rosewood,true},
     {"Pearl High","Green polymer   /   short snap",Poly,1585,.122,2.25,.78,1.21,1.05,{157,82,52,6},Polymer,false,0x72b54c},
