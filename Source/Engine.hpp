@@ -163,6 +163,12 @@ struct Voice {
             double freq=b.hz*m.ratio;
             double life=b.seconds*m.life*(air?1:mat.life/native.life);
             double amp=b.level*m.amplitude*(i<2||air?1.:mat.brightness);
+            // The bored rod radiates strongly through its first flexural
+            // overtone. Its short air column leaks faster than the wood rings.
+            if(!measured && b.kind==Bore){
+                if(i==2 || i==3)amp*=2.7;
+                if(air)amp*=.55;
+            }
             double shape=shellPitch(p,i);
             if(expanded&&!beater&&!air&&!measured){
                 // Progressively stretch or compress flexural overtones. The

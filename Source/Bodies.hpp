@@ -76,10 +76,10 @@ struct Instrument {
 // Independent receiving body, beater and air resonance. Only the studio
 // and log voices use peak locations from the VSCO recordings.
 constexpr Instrument bells[]={
-    {"LP261 Grenadilla","Dark solid pair   /   round center",Pair,1810,.202,1.047,.48,.65,1.07,{203.2,31.75,31.75,15.875},Blackwood,true},
-    {"LPA211 Large","Low wood block   /   broad knock",Block,828,.156,2.84,.68,.76,1.12,{201,68,49,8},Beech,false},
-    {"Pearl Medium","Yellow polymer   /   cutting pop",Poly,1190,.142,2.57,.71,1.08,1.1,{157,82,52,6},Polymer,false,0xf4bc26},
-    {"African Hollow","Bored clave   /   open palm",Bore,1145,.239,1.74,.69,.68,1.05,{252,42,42,8},Rosewood,true},
+    {"LP261 Grenadilla","Dark solid pair   /   round center",Pair,2120,.165,1.021,.48,.48,1.04,{203.2,31.75,31.75,15.875},Blackwood,true},
+    {"LPA211 Large","Low wood block   /   broad knock",Block,1080,.081,2.84,.68,.84,1.20,{201,68,49,8},Beech,false},
+    {"Pearl Medium","Yellow polymer   /   cutting pop",Poly,1190,.106,2.57,.71,1.08,1.1,{157,82,52,6},Polymer,false,0xf4bc26},
+    {"African Hollow","Bored clave   /   open palm",Bore,1124,.154,1.74,.69,.85,1.12,{252,42,42,8},Rosewood,true},
     {"LP211R Standard","Rosewood   /   crisp attack",Pair,2180,.184,1.025,.53,.91,1.02,{203,25,25,12.5},Rosewood,true},
     {"Pearl High","Green polymer   /   short snap",Poly,1585,.122,2.25,.78,1.21,1.05,{157,82,52,6},Polymer,false,0x72b54c},
     {"Pearl Low","Orange polymer   /   full knock",Poly,887,.167,3.18,.62,.92,1.1,{157,82,52,6},Polymer,false,0xe96a2e},
